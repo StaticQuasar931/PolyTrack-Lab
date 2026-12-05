@@ -14,8 +14,6 @@
   window.addEventListener('polytrack-lab-bindings-changed',()=>heldMovement.clear());
   const text=(node,value)=>{if(node.textContent!==value)node.textContent=value;};
   function ensureHome(menu){
-    const footer=menu.querySelector('.button-bar');
-    if(footer&&!footer.querySelector('.lab-privacy-link')){const link=document.createElement('a');link.className='button lab-privacy-link';link.href='privacy.html';link.target='_blank';link.rel='noopener';link.textContent='Lab privacy';footer.append(link);}
     const buttons=menu.querySelector('.main-buttons-container');
     if(!buttons)return;
     for(const button of buttons.querySelectorAll('button'))if(button.querySelector('img[src$="multiplayer.svg"]')){button.hidden=true;button.style.display='none';}
@@ -33,9 +31,6 @@
     const visible=[...buttons.querySelectorAll('button')].filter(button=>!button.hidden);
     visible.forEach((button,index)=>{if(!button.dataset.labOrder){button.dataset.labOrder=String(index+1);button.style.animationDelay=(.3+index*.1)+'s';}});
     const home=!buttons.classList.contains('hidden')&&!menu.classList.contains('loading-screen');
-    const logo=menu.querySelector(':scope > .logo');
-    if(logo&&!menu.querySelector('.lab-wordmark')){const word=document.createElement('div');word.className='lab-wordmark';word.textContent='LAB';logo.after(word);}
-    const word=menu.querySelector('.lab-wordmark');if(word)word.hidden=!home;
     return home;
   }
   function ensureExtra(menu){
@@ -59,7 +54,7 @@
     if(!ui.querySelector('.settings-menu-ui,.setting')){const signature=JSON.stringify(lab.getNativeReservedBindingCodes?.()||[]);if(signature!==bindingSignature){bindingSignature=signature;try{lab.reconcileBindings?.();}catch(error){lab.bindingNotice=error.message;}}}
     const menu=ui.querySelector(':scope > .menu-ui');
     const home=menu?ensureHome(menu):false;
-    if(menu){ensureExtra(menu);ensureRunway(menu);ensureRunwayDemo();}
+    if(menu){ensureExtra(menu);ensureRunway(menu);ensureRolling(menu);ensureRunwayDemo();}
     for(const weekly of ui.querySelectorAll('.track-of-the-week'))if(!weekly.querySelector('.lab-weekly-source')){
       const source=document.createElement('span');source.className='lab-weekly-source';source.textContent=lab.weeklyStatus?.source==='live'?'Live Kodub selection':'Saved Kodub selection';weekly.append(source);
     }
@@ -74,7 +69,7 @@
       watermark.setAttribute('aria-label','More unblocked games by Static');
     }
     for(const image of ui.querySelectorAll('img[src$="logo.svg"]'))image.alt='PolyTrack Lab';
-    for(const best of ui.querySelectorAll('.track-info-ui .personal-best')){const row=best.children[1];if(row&&!row.classList.contains('lab-pb-setup-row')){row.classList.add('lab-pb-setup-row');const icon=document.createElement('img');icon.src='images/lab.svg';icon.alt='';const name=document.createElement('span');name.className='lab-pb-setup';name.textContent=lab.getSetupIdentity().label;name.title='Current physics setup';row.replaceChildren(icon,name);}}
+    for(const best of ui.querySelectorAll('.track-info-ui .personal-best')){const row=best.children[1];if(row&&!row.classList.contains('lab-pb-setup-row')){row.classList.add('lab-pb-setup-row');const icon=document.createElement('img');icon.src='images/lab.svg';icon.alt='';const name=document.createElement('span');name.className='lab-pb-setup';name.textContent=lab.fields.some(field=>lab.getSettings()[field.key]!==field.default)?lab.getSetupIdentity().label:'Original Physics';name.title='Current physics setup';row.replaceChildren(icon,name);}}
     if(lab.replayEnabled?.()===false)for(const button of ui.querySelectorAll('button'))if(/^(Watch|Watch replay)$/.test(button.textContent.trim())){
       if(button.dataset.labPublicSelection==='true')continue;if(!button.disabled)button.disabled=true;
       button.title='Extra controls save time and setup. Their input format does not support replay playback.';
@@ -84,8 +79,9 @@
     }
     for(const note of ui.querySelectorAll('.track-info-ui .no-opponents'))text(note,lab.replayEnabled?.()===false?'Times and setups save locally. Extra control runs do not have replay playback.':'Click a saved time for its physics and replay actions.');
     const hint=document.getElementById('lab-mechanics-hint');
-    if(hint){const config=lab.getSettings();const keys=[];if(!race)runLabel='';if(race&&!runLabel){const identity=lab.getSetupIdentity(config),save=lab.getSetupHistory()[0];runLabel=identity.label+(lab.getActiveCourse?.()?" · Course rules":"")+(save?.saveNumber?' · Save #'+save.saveNumber:'')+(lab.getPracticeState?.().enabled?' · TAS practice':'')+(lab.getWheelState?.().enabled?' · Wheel '+(lab.getWheelState().mode==='modified'?'Modified':'Original'):'');}for(const [action,label] of [['boost','Boost'],['handbrake','Slide'],['jump','Jump']])if(config[action]>0)keys.push((lab.isMechanicBindingEnabled?.(action)===false?'Choose a free key':lab.getBindingLabel(action))+' '+label);if(config.airJumps>0)keys.push(config.airJumps+" air jump"+(config.airJumps===1?"":"s"));text(hint,spectating?'Watching replay · Your physics setup is kept.':[runLabel,...keys].filter(Boolean).join(' · '));hint.hidden=!race;}
+    if(hint){const config=lab.getSettings();const keys=[];if(!race)runLabel='';if(race&&!runLabel){const custom=lab.fields.some(field=>config[field.key]!==field.default),identity=lab.getSetupIdentity(config);runLabel=(lab.getPracticeState?.().enabled?"TAS Practice":custom?"Custom Physics":"Original Physics")+(custom?" · "+identity.name:"")+(lab.getActiveCourse?.()?" · Course rules":"")+(lab.getWheelState?.().enabled?' · Wheel '+(lab.getWheelState().mode==='modified'?'Modified':'Original'):'');}for(const [action,label] of [['boost','Boost'],['handbrake','Slide'],['jump','Jump']])if(config[action]>0)keys.push((lab.isMechanicBindingEnabled?.(action)===false?'Choose a free key':lab.getBindingLabel(action))+' '+label);if(config.airJumps>0)keys.push(config.airJumps+" air jump"+(config.airJumps===1?"":"s"));text(hint,spectating?'Watching replay · Your physics setup is kept.':[runLabel,...keys].filter(Boolean).join(' · '));hint.hidden=!race;}
   }
+  function ensureRolling(menu){const wrapper=menu.querySelector('.track-selection-ui .tracks-container.no-group-containers > .wrapper');if(!wrapper)return;const entry={trackId:'fb769ac2ea77e8f19a21a9dd3071742f2342bd49c41e4748d7e8c7903d4f0778',trackPath:'lab-tracks/rolling-hills-racer.track'};if(lab.isExtraTrackSaved(entry)){wrapper.querySelector('.lab-rolling-entry')?.remove();return;}if(wrapper.querySelector('.lab-rolling-entry'))return;const card=document.createElement('div');card.className='track lab-rolling-entry';const button=document.createElement('button');button.className='button';button.type='button';const title=document.createElement('div');title.className='track-title';const name=document.createElement('p');name.textContent='Rolling Hills Racer';title.append(name);const image=document.createElement('img');image.className='thumbnail';image.src='lab-tracks/rolling-hills-racer.png';image.alt='';const note=document.createElement('div');note.className='record';note.textContent='Histioth x StaticQuasar931';button.append(title,image,note);card.append(button);wrapper.append(card);button.addEventListener('click',async()=>{button.disabled=true;try{const parsed=await lab.saveTrainingTrack(entry);await new Promise(requestAnimationFrame);const native=[...wrapper.querySelectorAll('.track:not(.lab-rolling-entry) .track-title p')].find(node=>node.textContent==='Rolling Hills Racer');if(native)native.closest('button').click();else lab.playTrackCode((await fetch(entry.trackPath).then(r=>r.text())).trim(),entry.trackId);}catch(error){note.textContent=error.message;button.disabled=false;}});}
   function ensureRunway(menu){
     const wrapper=menu.querySelector('.track-selection-ui .tracks-container.no-group-containers > .wrapper');if(!wrapper)return;
     const id='dfcdc5ee1d27ece87ee65a36075439b3a7148d06b67fbcf6c352897e98d884b7';

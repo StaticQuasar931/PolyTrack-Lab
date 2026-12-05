@@ -208,14 +208,15 @@
       typeof row.nickname !== 'string' || row.nickname.length > 200) throw Error('This saved public replay is unavailable or invalid');
     const recording = types.Recording.deserialize(row.recording);
     if (!recording) throw Error('This saved public replay could not be read');
-    recording.labPhysicsMode='stock';recording.labPhysicsValues=normalizedPhysics({});
+    recording.labPublicRecordingId=row.recordingId;recording.labPhysicsMode='stock';recording.labPhysicsValues=normalizedPhysics({});
     return { recording, time: new types.Frames(row.frames), carStyle: types.CarStyle.deserializeSafe(row.carStyle),
       nickname: row.nickname, isSelf: false, physicsKey: 'stock' };
   };
+  lab.clonePublicReplay=entry=>{const recording=types.Recording.deserialize(entry.recording.serialize());recording.labPhysicsMode=entry.recording.labPhysicsMode;recording.labPhysicsValues={...entry.recording.labPhysicsValues};recording.labPublicRecordingId=entry.recording.labPublicRecordingId;return{...entry,recording,time:new types.Frames(entry.time.numberOfFrames),carStyle:types.CarStyle.deserializeSafe(entry.carStyle.serialize())};};
   const knownTrackName = id => catalog.find(track => track.trackId === id)?.name || weeklyNames.get(id) || knownTrackNames.get(id) || runtime?.getTrackName?.(id);
   const trackName = id => knownTrackName(id) || 'Track ' + String(id).slice(0, 8);
   lab.rememberTrackName = (id, name) => { if (/^[a-f0-9]{64}$/.test(id || '') && typeof name === 'string' && name.trim()) knownTrackNames.set(id, name); };
-  lab.loadTrackNames = () => trackNamesPromise ||= fetch('snapshots/leaderboards/index.json', { credentials: 'omit' })
+  lab.loadTrackNames = () => trackNamesPromise ||= fetch('snapshots/leaderboards/index.json', { credentials: 'omit', cache:'no-cache' })
     .then(response => response.ok ? response.json() : null).then(value => {
       if (Array.isArray(value?.tracks)) for (const track of value.tracks) lab.rememberTrackName(track.trackId, track.name);
       return value?.tracks || [];
@@ -293,6 +294,7 @@
       return original.apply(this, arguments);
     };
   };
+  lab.getRaceGhostTelemetry=()=>runtime?.getRaceGhostTelemetry?.()||[];
   lab.attachRuntime = value => { runtime = value; window.dispatchEvent(new CustomEvent('polytrack-lab-runtime-ready')); };
   lab.ensureGhostsVisible=()=>runtime?.ensureGhostsVisible?.();
   lab.restartPhysics=()=>runtime?.restartPhysics?.()??false;
@@ -325,15 +327,15 @@
   };
   lab.saveCourseCode=code=>parseTrackCode(code);
   lab.watchTrackCode = (code, entries, expectedTrackId = null) => {
-    if (!Array.isArray(entries) || !entries.length || entries.length > 10 || entries.some(entry => !entry?.recording || !entry.carStyle ||
+    if (!Array.isArray(entries) || !entries.length || entries.length > (lab.getGhostLimit?.(expectedTrackId)||10) || entries.some(entry => !entry?.recording || !entry.carStyle ||
       !Number.isSafeInteger(entry.time?.numberOfFrames) || entry.time.numberOfFrames <= 0 || typeof entry.nickname !== 'string')) throw Error('Choose a valid replay to watch');
     if (!runtime?.watchTrack) throw Error('The replay viewer is still starting');
     const parsed = parseTrackCode(code, expectedTrackId);
     runtime.watchTrack(parsed.trackMetadata, parsed.trackData, entries); return parsed;
   };
   lab.raceTrackCode = (code, entries, expectedTrackId = null) => {
-    if (!Array.isArray(entries) || !entries.length || entries.length > 10 || entries.some(entry => !entry?.recording || !entry.carStyle ||
-      !Number.isSafeInteger(entry.time?.numberOfFrames) || entry.time.numberOfFrames <= 0 || typeof entry.nickname !== 'string')) throw Error('Choose up to 10 valid ghosts');
+    if (!Array.isArray(entries) || !entries.length || entries.length > (lab.getGhostLimit?.(expectedTrackId)||10) || entries.some(entry => !entry?.recording || !entry.carStyle ||
+      !Number.isSafeInteger(entry.time?.numberOfFrames) || entry.time.numberOfFrames <= 0 || typeof entry.nickname !== 'string')) throw Error('Choose ghosts within the enabled race limit');
     if (!runtime?.raceTrack) throw Error('The race is still starting');
     const parsed=parseTrackCode(code,expectedTrackId);runtime.raceTrack(parsed.trackMetadata,parsed.trackData,entries);return parsed;
   };
@@ -361,7 +363,7 @@
   };
   lab.saveTrainingTrack = async entry => {
     if(!runtime)throw Error('The game is still starting. Please try again.');
-    if(entry?.trackPath!=='lab-tracks/runway.track'||!/^[a-f0-9]{64}$/.test(entry.trackId||''))throw Error('Unknown training course');
+    if(!['lab-tracks/runway.track','lab-tracks/rolling-hills-racer.track'].includes(entry?.trackPath)||!/^[a-f0-9]{64}$/.test(entry.trackId||''))throw Error('Unknown training course');
     const response=await fetch(entry.trackPath);
     if(!response.ok)throw Error('The training course could not load');
     const parsed=runtime.parseTrack((await response.text()).trim());
@@ -384,8 +386,8 @@
   lab.getPublicLeaderboard = async trackId => {
     if (!/^[a-f0-9]{64}$/.test(trackId || '')) throw Error('Invalid track identity');
     const known=await lab.loadTrackNames();
-    if(!known.some(track=>track.trackId===trackId))return {available:false,source:'snapshot',physics:'stock'};
-    const response = await fetch('snapshots/leaderboards/' + trackId + '.json', { credentials: 'omit' });
+    const knownTrack=known.find(track=>track.trackId===trackId);if(!knownTrack)return {available:false,source:'snapshot',physics:'stock'};
+    const response = await fetch('snapshots/leaderboards/' + trackId + '.json', { credentials: 'omit', cache:'no-cache' });
     if (!response.ok) return { available: false, source: 'snapshot', physics: 'stock' };
     const value = await response.json();
     if (!value || value.trackId !== trackId || value.physics !== 'stock' ||
@@ -394,7 +396,7 @@
           entry.rank !== index + 1 || typeof entry.nickname !== 'string' ||
           !Number.isSafeInteger(entry.timeMs) || entry.timeMs <= 0 ||
           !(entry.countryCode === null || typeof entry.countryCode === 'string' && /^[a-z]{2}$/.test(entry.countryCode)))) throw Error('Invalid leaderboard snapshot');
-    return { ...value, available: true, source: 'snapshot', comparable: profileKey() === 'stock' };
+    return { ...value, available: true, source: 'snapshot', refreshStatus:knownTrack.refreshStatus||'legacy', comparable: profileKey() === 'stock' };
   };
   async function weeklyJson() {
     try {

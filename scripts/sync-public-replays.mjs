@@ -82,7 +82,7 @@ export async function downloadPublicBoard(request,track) {
   }
 }
 /** Public snapshots only. No user tokens, user IDs, private profiles, or uploads. */
-export async function syncPublicReplays({root=fileURLToPath(new URL('../',import.meta.url)),fetchImpl=fetch,tracks,concurrency=2,batchSize=10,delayMs=150,requestIntervalMs=1000,resume=false,retryRounds=1,allowUnavailable=false,onProgress=()=>{}}={}) {
+export async function syncPublicReplays({root=fileURLToPath(new URL('../',import.meta.url)),fetchImpl=fetch,tracks,concurrency=2,batchSize=10,delayMs=150,requestIntervalMs=1000,resume=false,refresh=false,retryRounds=1,allowUnavailable=false,onProgress=()=>{},onTrack=()=>{}}={}) {
   const requested=tracks||await collectTracks(root);
   if(!Array.isArray(requested)||!requested.length||requested.some(track=>!HEX.test(track?.trackId||'')||typeof track.name!=='string'||typeof track.onlyVerified!=='boolean'))throw Error('Invalid public replay track list');
   if(!Number.isInteger(concurrency)||concurrency<1||concurrency>3||!Number.isInteger(batchSize)||batchSize<1||batchSize>10)throw Error('Invalid public replay request limits');
@@ -98,7 +98,7 @@ export async function syncPublicReplays({root=fileURLToPath(new URL('../',import
   };
   const request=(url,options={})=>readPublicJson(fetchImpl,url,{...options,schedule,onRateLimit:milliseconds=>{blockedUntil=Math.max(blockedUntil,Date.now()+milliseconds);}});
   const results=[],replayCache=new Map();let completed=0;
-  const resultFor=item=>{const index=results.findIndex(existing=>existing.trackId===item.trackId);if(index<0)results.push(item);else results[index]=item;};
+  const resultFor=item=>{const index=results.findIndex(existing=>existing.trackId===item.trackId);if(index<0)results.push(item);else results[index]=item;onTrack(item);};
   async function capture(track) {
     let errorStage='leaderboard';
     try {
@@ -108,8 +108,8 @@ export async function syncPublicReplays({root=fileURLToPath(new URL('../',import
         const cached=JSON.parse(bytes);
         if(cached.schemaVersion===1&&cached.trackId===track.trackId&&Array.isArray(cached.entries)&&cached.entries.length<=100){
           snapshotEntries({total:cached.total,entries:cached.entries.map(row=>({nickname:row.nickname,frames:row.timeMs,countryCode:row.countryCode}))});
-          for(const row of cached.entries)if(row.status==='available')replayCache.set(row.recordingId,validateReplay(row,row.timeMs));
-          if(cached.entries.every(row=>['available','missing'].includes(row.status))){
+          for(const row of cached.entries)if(row.status==='available'){const valid=validateReplay(row,row.timeMs);if(valid)replayCache.set(row.recordingId,valid);}
+          if(!refresh&&cached.entries.every(row=>['available','missing'].includes(row.status))){
             resultFor({trackId:track.trackId,name:track.name,path:track.trackId+'.json',status:cached.entries.length?'available':'no-board',entries:cached.entries.length,playable:cached.entries.filter(row=>row.recording).length,missing:cached.entries.filter(row=>row.status==='missing').length,unavailable:0,capturedAt:cached.capturedAt});return;
           }
         }
@@ -126,7 +126,7 @@ export async function syncPublicReplays({root=fileURLToPath(new URL('../',import
         }catch(error){unavailable.set(row.id,error.message);}
       };
       for(let start=0;start<raw.entries.length;start+=batchSize) {
-        const batch=raw.entries.slice(start,start+batchSize),needed=batch.filter(row=>!replayCache.has(row.id)),unavailable=new Map();
+        const batch=raw.entries.slice(start,start+batchSize),needed=batch.filter(row=>!replayCache.has(row.id)||replayCache.get(row.id)?.frames!==row.frames),unavailable=new Map();
         if(needed.length){
           // Match the native wire format, with literal comma-separated public IDs.
           const recordingsUrl=new URL(ROOT+'recordings?version=0.6.3&ids='+needed.map(row=>row.id).join(','));
@@ -135,7 +135,7 @@ export async function syncPublicReplays({root=fileURLToPath(new URL('../',import
           catch(error){if(!allowUnavailable)throw error;batchError=error;}
           if(!batchError&&(!Array.isArray(fetched)||fetched.length!==needed.length))batchError=Error('Public replay response does not match requested IDs');
           if(batchError){
-            if(!allowUnavailable)throw batchError;
+            if(!allowUnavailable||/Public API HTTP (401|403|429)\b/.test(batchError.message))throw batchError;
             if(needed.length===1)unavailable.set(needed[0].id,batchError.message);
             else for(const row of needed)await probeOne(row,unavailable);
           }else for(let index=0;index<needed.length;index++){
@@ -176,7 +176,7 @@ export async function syncPublicReplays({root=fileURLToPath(new URL('../',import
   await atomicJson(path.join(destination,'manifest.json'),manifest);return manifest;
 }
 if(process.argv[1]&&import.meta.url===pathToFileURL(path.resolve(process.argv[1])).href) {
-  syncPublicReplays({resume:process.argv.includes('--resume'),onProgress:state=>{if(state.attempts%10===0)console.log(JSON.stringify(state));}})
+  syncPublicReplays({resume:process.argv.includes('--resume'),refresh:process.argv.includes('--refresh'),onProgress:state=>{if(state.attempts%10===0)console.log(JSON.stringify(state));}})
     .then(result=>{console.log(JSON.stringify({requested:result.requested,captured:result.captured,failed:result.failed,playable:result.playable}));if(result.failed)process.exitCode=1;})
     .catch(error=>{console.error(error.message);process.exitCode=1;});
 }

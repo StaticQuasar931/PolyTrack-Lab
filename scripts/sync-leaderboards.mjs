@@ -1,4 +1,6 @@
-import { readFile, mkdir, writeFile, rename, rm } from 'node:fs/promises';
+import {createHash} from 'node:crypto';
+import trackCodec from './lab-track-codec.cjs';
+import { readFile, readdir, mkdir, writeFile, rename, rm } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { randomUUID } from 'node:crypto';
@@ -27,6 +29,7 @@ export async function collectTracks(root) {
       tracks.set(weekly.trackId,{trackId:weekly.trackId,name:weekly.name,category:'weekly',onlyVerified:false});
     }
   } catch { /* Weekly capture is optional when creating an initial snapshot. */ }
+  try {for(const name of await readdir(path.join(root,'lab-tracks'))){if(!name.endsWith('.track'))continue;const code=(await readFile(path.join(root,'lab-tracks',name),'utf8')).trim();if(!/^PolyTrack[0-9]/.test(code))continue;const parsed=trackCodec.parseExport(code),trackId=createHash('sha256').update(parsed.canonical).digest('hex');if(!tracks.has(trackId))tracks.set(trackId,{trackId,name:parsed.name,category:'custom',onlyVerified:false});}}catch(error){if(error.code!=='ENOENT')throw error;}
   return [...tracks.values()];
 }
 export function snapshotEntries(value) {

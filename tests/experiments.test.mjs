@@ -97,7 +97,7 @@ test('runtime bridge validates course identity and keeps public ghosts Original 
   assert.throws(()=>lab.playTrackCode('PolyTrackFixture','b'.repeat(64)),/identity/);assert.equal(stats().played,0);lab.playTrackCode('PolyTrackFixture',trackId);assert.equal(stats().played,1);
   const replay=lab.decodePublicReplay({status:'available',recording:'recording',carStyle:'style',nickname:'Public racer',frames:1234});assert.equal(replay.isSelf,false);lab.watchTrackCode('PolyTrackFixture',[replay],trackId);assert.equal(stats().watched,1);
   lab.raceTrackCode('PolyTrackFixture',[replay,replay],trackId);assert.equal(stats().raced,1);
-  assert.throws(()=>lab.raceTrackCode('PolyTrackFixture',Array(11).fill(replay),trackId),/10 valid/);
+  assert.throws(()=>lab.raceTrackCode('PolyTrackFixture',Array(11).fill(replay),trackId),/enabled race limit/);
   assert.throws(()=>lab.raceTrackCode('PolyTrackFixture',[replay],'b'.repeat(64)),/identity/);assert.equal(stats().raced,1);
   lab.saveSettings({...lab.presets.find(preset=>preset.id==='arcade').values,carScale:.5,wheelRadius:1.7});const active=JSON.stringify(lab.getSettings());lab.watchTrackCode('PolyTrackFixture',[replay],trackId);lab.raceTrackCode('PolyTrackFixture',[replay],trackId);
   assert.equal(stats().watched,2);assert.equal(stats().raced,2);assert.equal(stats().reloads,0);assert.equal(JSON.stringify(lab.getSettings()),active);assert.equal(replay.recording.labPhysicsMode,'stock');assert.equal(replay.recording.labPhysicsValues.acceleration,1);assert.equal(replay.recording.labPhysicsValues.carScale,1);

@@ -2,7 +2,7 @@
 (() => {
   'use strict';
   const lab=window.PolyTrackLab,storageKey='polytrack-lab.wheel-buttons.v1';
-  const actions={confirm:'Select / play',back:'Back',restart:'Restart track',checkpoint:'Last checkpoint',pause:'Pause / resume',up:'Menu up',down:'Menu down',left:'Menu left',right:'Menu right',camera:'Change camera',setup:'Wheel setup',boost:'Boost (hold)',jump:'Jump (press)',slide:'Slide (hold)'};
+  const actions={confirm:'Select / play',back:'Back',restart:'Restart track',checkpoint:'Last checkpoint',pause:'Pause / resume',up:'Menu up',down:'Menu down',left:'Menu left',right:'Menu right',camera:'Change camera',setup:'Lab Tools / wheel setup',boost:'Boost (hold)',jump:'Jump (press)',slide:'Slide (hold)'};
   let saved={enabled:true,devices:{}},previous=new Map(),repeatAt=new Map(),ready=false,sourceId=null,capture=null,lastScope=null,notice=null,wheelNavigating=false,selected=null;
   try{const value=JSON.parse(localStorage.getItem(storageKey)||'null');if(value&&typeof value.devices==='object'&&value.devices&&!Array.isArray(value.devices))saved={enabled:value.enabled!==false,devices:value.devices};}catch{}
   const persist=()=>localStorage.setItem(storageKey,JSON.stringify(saved));
@@ -21,9 +21,9 @@
   const actionContext=action=>navigation.includes(action)?'menu':['boost','jump','slide','pause','camera'].includes(action)?'game':'both';
   const sharesContext=(a,b)=>actionContext(a)==='both'||actionContext(b)==='both'||actionContext(a)===actionContext(b);
   const releaseMechanics=()=>lab.setWheelMechanics?.({});
-  const driving=()=>document.body.dataset.labScene==='game'&&!document.querySelector('dialog[open]')&&!lab.physicsRestarting&&!capture&&lab.canRestartCurrentRun?.()!==false&&!document.activeElement?.matches('input,textarea,select');
+  const driving=()=>document.body.dataset.labScene==='game'&&!document.querySelector('dialog[open],.lab-tools-menu[open]')&&!lab.physicsRestarting&&!capture&&lab.canRestartCurrentRun?.()!==false&&!document.activeElement?.matches('input,textarea,select');
   const visible=node=>!!node&&node.isConnected!==false&&!node.closest?.('[hidden],.hidden,[inert]')&&node.getClientRects().length>0&&getComputedStyle(node).visibility!=='hidden';
-  function scope(){const dialog=[...document.querySelectorAll('dialog[open]')].at(-1);if(dialog)return dialog;const ui=document.getElementById('ui');if(!ui)return document.body;const panels=[...ui.children].filter(node=>visible(node)&&node.querySelector('button,input,select'));return panels.at(-1)||ui;}
+  function scope(){const dialog=[...document.querySelectorAll('dialog[open]')].at(-1);if(dialog)return dialog;const tools=document.querySelector('.lab-tools-menu[open]');if(tools)return tools;const ui=document.getElementById('ui');if(!ui)return document.body;const panels=[...ui.children].filter(node=>visible(node)&&node.querySelector('button,input,select'));return panels.at(-1)||ui;}
   function candidates(root){return [...root.querySelectorAll('button,input:not([type=hidden]),select,summary,[tabindex]')].filter(n=>!n.disabled&&n.tabIndex>=0&&visible(n));}
   function key(code,action){for(const type of ['keydown','keyup']){const event=new KeyboardEvent(type,{code,key:code==='Escape'?'Escape':code,bubbles:true,cancelable:true});if(action)Object.defineProperty(event,'labWheelAction',{value:action});window.dispatchEvent(event);}}
   function clearSelection(){selected?.classList?.remove('lab-wheel-selected');selected=null;}
@@ -41,11 +41,11 @@
   }
   function perform(action){
     if(capture)return;wheelNavigating=true;const root=scope(),dialog=root.matches?.('dialog[open]'),game=document.body.dataset.labScene==='game',typing=document.activeElement?.matches('textarea,input:not([type=range]):not([type=checkbox]):not([type=button])');
-    if(['restart','checkpoint'].includes(action)&&(!game||dialog)){focusMove(action==='restart'?'next':'previous');return;}if(action==='setup'){lab.openWheelSetup?.();return;}
+    if(['restart','checkpoint'].includes(action)&&(!game||dialog||document.querySelector('.lab-tools-menu[open]'))){focusMove(action==='restart'?'next':'previous');return;}if(action==='setup'){if(game&&lab.openLabTools)lab.openLabTools();else lab.openWheelSetup?.();return;}
     if(['up','down','left','right'].includes(action)){focusMove(action);return;}
     if(action==='back'){if(dialog){root.close();return;}const back=[...root.querySelectorAll('button')].filter(visible).find(node=>node.matches('button.back,button.close,[aria-label="Back"]')||node.querySelector('img[src*="back.svg"],img[src*="cancel.svg"],img[src*="quit.svg"]')||/^(Back|Exit|Close|Cancel)$/i.test(node.textContent.trim()));if(back)back.click();else key('Escape');return;}
-    if(action==='confirm'){if(typing||driving())return;ensureSelection();const focused=document.activeElement;if(focused?.matches('select')){const options=[...focused.options].filter(option=>!option.disabled);const index=options.indexOf(focused.selectedOptions[0]);focused.value=options[(index+1)%options.length]?.value||focused.value;focused.dispatchEvent(new Event('change',{bubbles:true}));return;}if(root.contains(focused)&&visible(focused)&&!focused.disabled&&focused.matches('button,a[href],summary,input[type=checkbox]')){focused.click();return;}const play=[...root.querySelectorAll('button.play,.lab-play-track')].find(visible);if(play)play.click();else focusMove('down');return;}
-    if(!game||dialog||typing||lab.physicsRestarting)return;
+    if(action==='confirm'){if(typing||driving())return;ensureSelection();const focused=document.activeElement;if(focused?.matches('select')){const options=[...focused.options].filter(option=>!option.disabled);const index=options.indexOf(focused.selectedOptions[0]);focused.value=options[(index+1)%options.length]?.value||focused.value;focused.dispatchEvent(new Event('change',{bubbles:true}));return;}if(root.contains(focused)&&visible(focused)&&!focused.disabled&&focused.matches('button,[role=button],a[href],summary,input[type=checkbox]')){focused.click();return;}const play=[...root.querySelectorAll('button.play,.lab-play-track')].find(visible);if(play)play.click();else focusMove('down');return;}
+    if(!game||dialog||document.querySelector('.lab-tools-menu[open]')||typing||lab.physicsRestarting)return;
     if(['restart','checkpoint','pause','camera'].includes(action))key('Unidentified',action);
   }
   function tick(now){
