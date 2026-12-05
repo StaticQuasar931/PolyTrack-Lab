@@ -49,7 +49,7 @@ Resume checkpoint: snapshots/refresh-audit.json. npm run refresh-all-public -- -
 
 ## Release checks
 
-- Full npm test passed, including native physics/mixed physics, setups/migration, PB/TAS/replay compatibility, wheel inputs/bindings, network/analytics restrictions, capture validation, server and package-size checks. 354 replay boards matched their displayed times; 26,417 native recordings/car styles validated; 71 unavailable entries were explicit. All 1,902 checked public project files were below 20 MB; largest main.bundle.js was 1,856,062 bytes.
+- Full npm test passed, including native physics/mixed physics, setups/migration, PB/TAS/replay compatibility, wheel inputs/bindings, network/analytics restrictions, capture validation, server and package-size checks. 354 replay boards matched their displayed times; 26,417 native recordings/car styles validated; 71 unavailable entries were explicit. All 1,911 checked public project files were below 20 MB; largest main.bundle.js was 1,856,062 bytes.
 - New tests cover explicit cap consent, two-task scheduling/cache reuse/failure retry, fresh playback instances, refresh reuse by ID/time, and respecting aggregate HTTP 403 without fallback probing.
 - Read-only native ghost telemetry was added for objective race checks. Existing worker limit of ten distinct replay-physics engine groups is retained; it is not a ghost count, and all Original ghosts share one Original simulation group.
 - Summer 1 custom-setup driving against Original ghosts and restarting passed in the 10/11/12 tests. The reported setup reset was not reproduced, so no speculative reset patch was made.
@@ -64,3 +64,5 @@ Local preview: http://localhost:8082/ . Same-origin coexistence preview: http://
 Pages workflow now also publishes pushes to main, so a tested release does not wait for the scheduled weekly capture or manual dispatch. The existing Pages-enabled check and deployment permissions are retained.
 
 Fresh browser Watch spot-checks passed through actual row selection and Watch selected: Summer 2 (13.988 s), La Infinita (48.184 s; 99 playable, one unavailable), and weekly Pickle Virus (33.592 s; 100 playable). Capture dates matched the fresh files; native replay speed and timer advanced, and player settings stayed unchanged. Summer 1 fresh board also displayed 21.999 s. Evidence: output/playwright/fresh-board-watch-proof.json and fresh-watch screenshots outside the repository.
+
+Incoming automatic weekly-capture commits were merged, retaining their newer December 4 selection metadata for the same exact Pickle Virus ID and immutable assets. Full inventory validation, weekly capture regressions and the final package-size check passed after resolving that metadata-only conflict.
