@@ -113,6 +113,9 @@
     const bindings=make('div','ptlab-binding-mount');
     const sectionLinks=make('nav','ptlab-section-links');sectionLinks.setAttribute('aria-label','Physics Lab sections');
     for(const [label,target] of [['Driving styles',presetSection],['Vehicle studio',vehicle],['Advanced tuning',advanced]])sectionLinks.append(btn('ptlab-section-link',label,()=>{if(target.tagName==='DETAILS')target.open=true;requestAnimationFrame(()=>{target.scrollIntoView({block:'start',behavior:window.matchMedia?.('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});const heading=target.querySelector('summary,h2');if(heading){if(heading.tagName!=='SUMMARY')heading.tabIndex=-1;heading.focus({preventScroll:true});}});}));
+    const soundtrack = btn('ptlab-section-link ptlab-music-link','Open music player',()=>lab().openMusicPlayer?.());
+    soundtrack.title = 'Songs, queue and playback settings';
+    sectionLinks.append(soundtrack);
     const history=make('details','ptlab-saved-section ptlab-history'),historySummary=make('summary','','Recent experiments'),historyList=make('div');history.append(historySummary,historyList);
     scroll.append(bindings,sectionLinks,presetSection,vehicle,warning,advanced,saved,history);
     window.PolyTrackLab.mountBindings?.(bindings,()=>{const next=lab().enableAllMechanics(draft);for(const key of ['boost','handbrake','jump','airJumps'])draft[key]=next[key];selectedPreset=null;refresh();say('Boost, slide and double jump enabled in the draft. Apply to play.');});

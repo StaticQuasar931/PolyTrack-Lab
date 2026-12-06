@@ -1,6 +1,14 @@
 # Versioned changelog
 
-Build 1.12.0
+Build 1.13.0
+
+## 1.13.0
+
+- Added the verified Ranked Top 100 for Rolling Hills Racer.
+- Wider music player with Library, Up next, search and accessible icon controls.
+- Added Open music player inside Physics Lab.
+- Expanded the licensed soundtrack and added Neon Circuit and Scenic Drives.
+- Community Events uses equal-width cards for Kodub and Rolling Hills Racer.
 
 ## 1.12.0
 

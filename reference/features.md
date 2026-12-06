@@ -1,6 +1,6 @@
 # Tracks, records and features
 
-Build 1.12.0
+Build 1.13.0
 
 ## Tracks and course tools
 
@@ -13,7 +13,7 @@ Build 1.12.0
 ## Records and ghosts
 
 - Local Lab times are device-only and separated by setup. Recent runs keeps up to 200 summaries with a 1 MiB compatible recent replay budget. A run can restore its saved setup explicitly. Watch and Race retain your active settings. Ghosts use their own recorded physics.
-- Kodub Top 100 is a dated public reference. At this build’s capture cycle, 357 identities are audited, including empty boards. Compare stock times against a saved snapshot. A listed position applies only within that snapshot. Unsupported or missing recordings are marked unavailable.
+- Rolling Hills Racer shows (StaticQuasar931) Ranked Top 100 as a separate dated, verified reference. Its Ranked best is 18.611 s, ahead of the saved Kodub best of 18.616 s. Ranked replay files are unavailable for this board. Other tracks use Kodub Top 100, a dated public reference. At this build’s capture cycle, 357 identities are audited, including empty boards. Compare stock times against a saved snapshot. A listed position applies only within that snapshot. Unsupported or missing recordings are marked unavailable.
 - Ghost Party starts above ten and warns after 10, 20, 40, 50, 100, then each additional 50. Opt-in is per track and browser session. There is no fixed race cap after opt-in. The Top 100 selection is limited by the recordings in that board. Up to 100 moving ghosts have been browser tested. Very large races can freeze or crash the browser.
 - Native replays cannot capture proportional wheel input or Lab extra mechanic inputs. TAS and track-rule runs have separate record contexts. Times and setup metadata can still be saved.
 - Browser data is isolated per origin. Switching between localhost and Pages does not carry your saves. No Lab result upload, Firebase, Ranked account or online multiplayer is required.

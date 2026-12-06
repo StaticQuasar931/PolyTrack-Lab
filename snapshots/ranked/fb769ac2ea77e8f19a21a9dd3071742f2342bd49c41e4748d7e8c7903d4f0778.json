@@ -1,0 +1,816 @@
+{
+  "schemaVersion": 1,
+  "source": "StaticQuasar931 Ranked",
+  "version": "0.6.3",
+  "trackId": "fb769ac2ea77e8f19a21a9dd3071742f2342bd49c41e4748d7e8c7903d4f0778",
+  "trackName": "Rolling Hills Racer",
+  "onlyVerified": true,
+  "physics": "stock",
+  "capturedAt": "2026-12-02T01:03:19.417Z",
+  "sourceUpdatedAt": "2026-11-29T12:16:33.700Z",
+  "sourceUrl": "https://staticquasar931.github.io/PolyTrack-0.6.3-Ranked/public-snapshots99/6479b8dcf486fc566ebe32eaf43a76963f3cd38bd4fe21d0c7ba266551a676c1.bin",
+  "sourceSha256": "6479b8dcf486fc566ebe32eaf43a76963f3cd38bd4fe21d0c7ba266551a676c1",
+  "total": 620,
+  "entries": [
+    {
+      "rank": 1,
+      "nickname": "Static",
+      "timeMs": 18611,
+      "countryCode": null,
+      "physicsVerified": true,
+      "replayIntegrityVerified": true
+    },
+    {
+      "rank": 2,
+      "nickname": "JermacN'Cheez",
+      "timeMs": 18616,
+      "countryCode": "us",
+      "physicsVerified": true,
+      "replayIntegrityVerified": true
+    },
+    {
+      "rank": 3,
+      "nickname": "drpepper",
+      "timeMs": 18641,
+      "countryCode": null,
+      "physicsVerified": true,
+      "replayIntegrityVerified": true
+    },
+    {
+      "rank": 4,
+      "nickname": "Lord Kobbington lll",
+      "timeMs": 18645,
+      "countryCode": null,
+      "physicsVerified": true,
+      "replayIntegrityVerified": true
+    },
+    {
+      "rank": 5,
+      "nickname": "Histioth!!!!",
+      "timeMs": 18661,
+      "countryCode": "nl",
+      "physicsVerified": true,
+      "replayIntegrityVerified": true
+    },
+    {
+      "rank": 6,
+      "nickname": "Spyder",
+      "timeMs": 18673,
+      "countryCode": null,
+      "physicsVerified": true,
+      "replayIntegrityVerified": true
+    },
+    {
+      "rank": 7,
+      "nickname": "dawnlitnebula",
+      "timeMs": 18770,
+      "countryCode": null,
+      "physicsVerified": true,
+      "replayIntegrityVerified": true
+    },
+    {
+      "rank": 8,
+      "nickname": "wah",
+      "timeMs": 18806,
+      "countryCode": null,
+      "physicsVerified": true,
+      "replayIntegrityVerified": true
+    },
+    {
+      "rank": 9,
+      "nickname": "Duggy",
+      "timeMs": 18814,
+      "countryCode": null,
+      "physicsVerified": true,
+      "replayIntegrityVerified": true
+    },
+    {
+      "rank": 10,
+      "nickname": "Brendokle",
+      "timeMs": 18842,
+      "countryCode": "us",
+      "physicsVerified": true,
+      "replayIntegrityVerified": true
+    },
+    {
+      "rank": 11,
+      "nickname": "Vanyayuyay",
+      "timeMs": 18892,
+      "countryCode": null,
+      "physicsVerified": true,
+      "replayIntegrityVerified": true
+    },
+    {
+      "rank": 12,
+      "nickname": "goodstick rick",
+      "timeMs": 18958,
+      "countryCode": null,
+      "physicsVerified": true,
+      "replayIntegrityVerified": true
+    },
+    {
+      "rank": 13,
+      "nickname": "Tanglydonut",
+      "timeMs": 18959,
+      "countryCode": null,
+      "physicsVerified": true,
+      "replayIntegrityVerified": true
+    },
+    {
+      "rank": 14,
+      "nickname": "mlaclom",
+      "timeMs": 18968,
+      "countryCode": "th",
+      "physicsVerified": true,
+      "replayIntegrityVerified": true
+    },
+    {
+      "rank": 15,
+      "nickname": "sprightlybuggy",
+      "timeMs": 18983,
+      "countryCode": null,
+      "physicsVerified": true,
+      "replayIntegrityVerified": true
+    },
+    {
+      "rank": 16,
+      "nickname": "Samuel not beating this",
+      "timeMs": 18998,
+      "countryCode": null,
+      "physicsVerified": true,
+      "replayIntegrityVerified": true
+    },
+    {
+      "rank": 17,
+      "nickname": "Gdub",
+      "timeMs": 19012,
+      "countryCode": null,
+      "physicsVerified": true,
+      "replayIntegrityVerified": true
+    },
+    {
+      "rank": 18,
+      "nickname": "joyousdingo",
+      "timeMs": 19059,
+      "countryCode": null,
+      "physicsVerified": true,
+      "replayIntegrityVerified": true
+    },
+    {
+      "rank": 19,
+      "nickname": "Big J",
+      "timeMs": 19063,
+      "countryCode": null,
+      "physicsVerified": true,
+      "replayIntegrityVerified": true
+    },
+    {
+      "rank": 20,
+      "nickname": "IamNeev",
+      "timeMs": 19116,
+      "countryCode": null,
+      "physicsVerified": true,
+      "replayIntegrityVerified": true
+    },
+    {
+      "rank": 21,
+      "nickname": "Lifeless_Sweat",
+      "timeMs": 19118,
+      "countryCode": "ca",
+      "physicsVerified": true,
+      "replayIntegrityVerified": true
+    },
+    {
+      "rank": 22,
+      "nickname": "briskkart",
+      "timeMs": 19132,
+      "countryCode": null,
+      "physicsVerified": true,
+      "replayIntegrityVerified": true
+    },
+    {
+      "rank": 23,
+      "nickname": "drpepper",
+      "timeMs": 19132,
+      "countryCode": null,
+      "physicsVerified": true,
+      "replayIntegrityVerified": true
+    },
+    {
+      "rank": 24,
+      "nickname": "scarletquasar",
+      "timeMs": 19160,
+      "countryCode": "in",
+      "physicsVerified": true,
+      "replayIntegrityVerified": true
+    },
+    {
+      "rank": 25,
+      "nickname": "mlaclom",
+      "timeMs": 19176,
+      "countryCode": "th",
+      "physicsVerified": true,
+      "replayIntegrityVerified": true
+    },
+    {
+      "rank": 26,
+      "nickname": "ben228",
+      "timeMs": 19203,
+      "countryCode": null,
+      "physicsVerified": true,
+      "replayIntegrityVerified": true
+    },
+    {
+      "rank": 27,
+      "nickname": "Baller",
+      "timeMs": 19232,
+      "countryCode": null,
+      "physicsVerified": true,
+      "replayIntegrityVerified": true
+    },
+    {
+      "rank": 28,
+      "nickname": "bankingmoped",
+      "timeMs": 19238,
+      "countryCode": null,
+      "physicsVerified": true,
+      "replayIntegrityVerified": true
+    },
+    {
+      "rank": 29,
+      "nickname": "Kzisback",
+      "timeMs": 19242,
+      "countryCode": null,
+      "physicsVerified": true,
+      "replayIntegrityVerified": true
+    },
+    {
+      "rank": 30,
+      "nickname": "emberedengineer",
+      "timeMs": 19243,
+      "countryCode": null,
+      "physicsVerified": true,
+      "replayIntegrityVerified": true
+    },
+    {
+      "rank": 31,
+      "nickname": "KingOreo",
+      "timeMs": 19250,
+      "countryCode": null,
+      "physicsVerified": true,
+      "replayIntegrityVerified": true
+    },
+    {
+      "rank": 32,
+      "nickname": "[PTL] neqxx",
+      "timeMs": 19253,
+      "countryCode": "us",
+      "physicsVerified": true,
+      "replayIntegrityVerified": true
+    },
+    {
+      "rank": 33,
+      "nickname": "powerupmynose",
+      "timeMs": 19256,
+      "countryCode": null,
+      "physicsVerified": true,
+      "replayIntegrityVerified": true
+    },
+    {
+      "rank": 34,
+      "nickname": "JorangeMuice",
+      "timeMs": 19275,
+      "countryCode": null,
+      "physicsVerified": true,
+      "replayIntegrityVerified": true
+    },
+    {
+      "rank": 35,
+      "nickname": "Aarav Hirpara",
+      "timeMs": 19284,
+      "countryCode": "in",
+      "physicsVerified": true,
+      "replayIntegrityVerified": true
+    },
+    {
+      "rank": 36,
+      "nickname": "Ldav8",
+      "timeMs": 19296,
+      "countryCode": null,
+      "physicsVerified": true,
+      "replayIntegrityVerified": true
+    },
+    {
+      "rank": 37,
+      "nickname": "emberedengineer",
+      "timeMs": 19301,
+      "countryCode": null,
+      "physicsVerified": true,
+      "replayIntegrityVerified": true
+    },
+    {
+      "rank": 38,
+      "nickname": "hibyemysigh",
+      "timeMs": 19326,
+      "countryCode": null,
+      "physicsVerified": true,
+      "replayIntegrityVerified": true
+    },
+    {
+      "rank": 39,
+      "nickname": "sprydog",
+      "timeMs": 19327,
+      "countryCode": null,
+      "physicsVerified": true,
+      "replayIntegrityVerified": true
+    },
+    {
+      "rank": 40,
+      "nickname": "summonerbyte",
+      "timeMs": 19350,
+      "countryCode": null,
+      "physicsVerified": true,
+      "replayIntegrityVerified": true
+    },
+    {
+      "rank": 41,
+      "nickname": "Guest23",
+      "timeMs": 19359,
+      "countryCode": null,
+      "physicsVerified": true,
+      "replayIntegrityVerified": true
+    },
+    {
+      "rank": 42,
+      "nickname": "harmoniousdash",
+      "timeMs": 19363,
+      "countryCode": null,
+      "physicsVerified": true,
+      "replayIntegrityVerified": true
+    },
+    {
+      "rank": 43,
+      "nickname": "Ferrari",
+      "timeMs": 19373,
+      "countryCode": null,
+      "physicsVerified": true,
+      "replayIntegrityVerified": true
+    },
+    {
+      "rank": 44,
+      "nickname": "baccha chor",
+      "timeMs": 19374,
+      "countryCode": "in",
+      "physicsVerified": true,
+      "replayIntegrityVerified": true
+    },
+    {
+      "rank": 45,
+      "nickname": "Evil Guy",
+      "timeMs": 19395,
+      "countryCode": null,
+      "physicsVerified": true,
+      "replayIntegrityVerified": true
+    },
+    {
+      "rank": 46,
+      "nickname": "zennavigator",
+      "timeMs": 19408,
+      "countryCode": null,
+      "physicsVerified": true,
+      "replayIntegrityVerified": true
+    },
+    {
+      "rank": 47,
+      "nickname": "WhiteTiger@2011",
+      "timeMs": 19408,
+      "countryCode": null,
+      "physicsVerified": true,
+      "replayIntegrityVerified": true
+    },
+    {
+      "rank": 48,
+      "nickname": "With3rnite [IMS]",
+      "timeMs": 19409,
+      "countryCode": null,
+      "physicsVerified": true,
+      "replayIntegrityVerified": true
+    },
+    {
+      "rank": 49,
+      "nickname": "GOOBER",
+      "timeMs": 19444,
+      "countryCode": null,
+      "physicsVerified": true,
+      "replayIntegrityVerified": true
+    },
+    {
+      "rank": 50,
+      "nickname": "mapleconcertina",
+      "timeMs": 19446,
+      "countryCode": null,
+      "physicsVerified": true,
+      "replayIntegrityVerified": true
+    },
+    {
+      "rank": 51,
+      "nickname": "frostphantom",
+      "timeMs": 19448,
+      "countryCode": null,
+      "physicsVerified": true,
+      "replayIntegrityVerified": true
+    },
+    {
+      "rank": 52,
+      "nickname": "snowfalljumper",
+      "timeMs": 19449,
+      "countryCode": null,
+      "physicsVerified": true,
+      "replayIntegrityVerified": true
+    },
+    {
+      "rank": 53,
+      "nickname": "WATER IS BETTER",
+      "timeMs": 19457,
+      "countryCode": "us",
+      "physicsVerified": true,
+      "replayIntegrityVerified": true
+    },
+    {
+      "rank": 54,
+      "nickname": "rapidfalcon(hahaha)",
+      "timeMs": 19458,
+      "countryCode": "in",
+      "physicsVerified": true,
+      "replayIntegrityVerified": true
+    },
+    {
+      "rank": 55,
+      "nickname": "Glitch",
+      "timeMs": 19459,
+      "countryCode": null,
+      "physicsVerified": true,
+      "replayIntegrityVerified": true
+    },
+    {
+      "rank": 56,
+      "nickname": "tropicaldrive",
+      "timeMs": 19483,
+      "countryCode": null,
+      "physicsVerified": true,
+      "replayIntegrityVerified": true
+    },
+    {
+      "rank": 57,
+      "nickname": "Bricktick",
+      "timeMs": 19489,
+      "countryCode": null,
+      "physicsVerified": true,
+      "replayIntegrityVerified": true
+    },
+    {
+      "rank": 58,
+      "nickname": "ironsamurai",
+      "timeMs": 19504,
+      "countryCode": null,
+      "physicsVerified": true,
+      "replayIntegrityVerified": true
+    },
+    {
+      "rank": 59,
+      "nickname": "cinderdrift",
+      "timeMs": 19524,
+      "countryCode": null,
+      "physicsVerified": true,
+      "replayIntegrityVerified": true
+    },
+    {
+      "rank": 60,
+      "nickname": "TheRealDark",
+      "timeMs": 19530,
+      "countryCode": null,
+      "physicsVerified": true,
+      "replayIntegrityVerified": true
+    },
+    {
+      "rank": 61,
+      "nickname": "Hard",
+      "timeMs": 19543,
+      "countryCode": "de",
+      "physicsVerified": true,
+      "replayIntegrityVerified": true
+    },
+    {
+      "rank": 62,
+      "nickname": "Tpopp",
+      "timeMs": 19548,
+      "countryCode": null,
+      "physicsVerified": true,
+      "replayIntegrityVerified": true
+    },
+    {
+      "rank": 63,
+      "nickname": "boundingrainfall",
+      "timeMs": 19557,
+      "countryCode": null,
+      "physicsVerified": true,
+      "replayIntegrityVerified": true
+    },
+    {
+      "rank": 64,
+      "nickname": "Aarav",
+      "timeMs": 19564,
+      "countryCode": "in",
+      "physicsVerified": true,
+      "replayIntegrityVerified": true
+    },
+    {
+      "rank": 65,
+      "nickname": "TheJonklerReturns",
+      "timeMs": 19566,
+      "countryCode": null,
+      "physicsVerified": true,
+      "replayIntegrityVerified": true
+    },
+    {
+      "rank": 66,
+      "nickname": "pickledraincloud",
+      "timeMs": 19588,
+      "countryCode": null,
+      "physicsVerified": true,
+      "replayIntegrityVerified": true
+    },
+    {
+      "rank": 67,
+      "nickname": "john",
+      "timeMs": 19589,
+      "countryCode": null,
+      "physicsVerified": true,
+      "replayIntegrityVerified": true
+    },
+    {
+      "rank": 68,
+      "nickname": "revvedupbaron",
+      "timeMs": 19594,
+      "countryCode": null,
+      "physicsVerified": true,
+      "replayIntegrityVerified": true
+    },
+    {
+      "rank": 69,
+      "nickname": "DTC",
+      "timeMs": 19598,
+      "countryCode": null,
+      "physicsVerified": true,
+      "replayIntegrityVerified": true
+    },
+    {
+      "rank": 70,
+      "nickname": "trottingcrumpet",
+      "timeMs": 19607,
+      "countryCode": null,
+      "physicsVerified": true,
+      "replayIntegrityVerified": true
+    },
+    {
+      "rank": 71,
+      "nickname": "wittytrailblazer",
+      "timeMs": 19610,
+      "countryCode": null,
+      "physicsVerified": true,
+      "replayIntegrityVerified": true
+    },
+    {
+      "rank": 72,
+      "nickname": "sprinkleshotrod",
+      "timeMs": 19613,
+      "countryCode": null,
+      "physicsVerified": true,
+      "replayIntegrityVerified": true
+    },
+    {
+      "rank": 73,
+      "nickname": "lemonchum",
+      "timeMs": 19620,
+      "countryCode": null,
+      "physicsVerified": true,
+      "replayIntegrityVerified": true
+    },
+    {
+      "rank": 74,
+      "nickname": "Tanglydonut2.0",
+      "timeMs": 19622,
+      "countryCode": "kp",
+      "physicsVerified": true,
+      "replayIntegrityVerified": true
+    },
+    {
+      "rank": 75,
+      "nickname": "violetdragon",
+      "timeMs": 19623,
+      "countryCode": null,
+      "physicsVerified": true,
+      "replayIntegrityVerified": true
+    },
+    {
+      "rank": 76,
+      "nickname": "CRuger28",
+      "timeMs": 19627,
+      "countryCode": null,
+      "physicsVerified": true,
+      "replayIntegrityVerified": true
+    },
+    {
+      "rank": 77,
+      "nickname": "speedsterstar",
+      "timeMs": 19630,
+      "countryCode": null,
+      "physicsVerified": true,
+      "replayIntegrityVerified": true
+    },
+    {
+      "rank": 78,
+      "nickname": "ripplequasar",
+      "timeMs": 19655,
+      "countryCode": null,
+      "physicsVerified": true,
+      "replayIntegrityVerified": true
+    },
+    {
+      "rank": 79,
+      "nickname": "Makkasentpakking",
+      "timeMs": 19661,
+      "countryCode": null,
+      "physicsVerified": true,
+      "replayIntegrityVerified": true
+    },
+    {
+      "rank": 80,
+      "nickname": "goat",
+      "timeMs": 19662,
+      "countryCode": null,
+      "physicsVerified": true,
+      "replayIntegrityVerified": true
+    },
+    {
+      "rank": 81,
+      "nickname": "fleetingicicle",
+      "timeMs": 19667,
+      "countryCode": null,
+      "physicsVerified": true,
+      "replayIntegrityVerified": true
+    },
+    {
+      "rank": 82,
+      "nickname": "zenkoala",
+      "timeMs": 19670,
+      "countryCode": null,
+      "physicsVerified": true,
+      "replayIntegrityVerified": true
+    },
+    {
+      "rank": 83,
+      "nickname": "Niccolo",
+      "timeMs": 19679,
+      "countryCode": null,
+      "physicsVerified": true,
+      "replayIntegrityVerified": true
+    },
+    {
+      "rank": 84,
+      "nickname": "Super Hard",
+      "timeMs": 19690,
+      "countryCode": "ru",
+      "physicsVerified": true,
+      "replayIntegrityVerified": true
+    },
+    {
+      "rank": 85,
+      "nickname": "hyperalpaca",
+      "timeMs": 19694,
+      "countryCode": null,
+      "physicsVerified": true,
+      "replayIntegrityVerified": true
+    },
+    {
+      "rank": 86,
+      "nickname": "livelypiston",
+      "timeMs": 19695,
+      "countryCode": null,
+      "physicsVerified": true,
+      "replayIntegrityVerified": true
+    },
+    {
+      "rank": 87,
+      "nickname": "goldentrack",
+      "timeMs": 19700,
+      "countryCode": null,
+      "physicsVerified": true,
+      "replayIntegrityVerified": true
+    },
+    {
+      "rank": 88,
+      "nickname": "ChaseOnBAse",
+      "timeMs": 19702,
+      "countryCode": null,
+      "physicsVerified": true,
+      "replayIntegrityVerified": true
+    },
+    {
+      "rank": 89,
+      "nickname": "SANTII",
+      "timeMs": 19705,
+      "countryCode": "es",
+      "physicsVerified": true,
+      "replayIntegrityVerified": true
+    },
+    {
+      "rank": 90,
+      "nickname": "LilShang",
+      "timeMs": 19713,
+      "countryCode": "az",
+      "physicsVerified": true,
+      "replayIntegrityVerified": true
+    },
+    {
+      "rank": 91,
+      "nickname": "strawberryvoyager",
+      "timeMs": 19721,
+      "countryCode": null,
+      "physicsVerified": true,
+      "replayIntegrityVerified": true
+    },
+    {
+      "rank": 92,
+      "nickname": "twangytiger",
+      "timeMs": 19724,
+      "countryCode": null,
+      "physicsVerified": true,
+      "replayIntegrityVerified": true
+    },
+    {
+      "rank": 93,
+      "nickname": "WATER",
+      "timeMs": 19750,
+      "countryCode": null,
+      "physicsVerified": true,
+      "replayIntegrityVerified": true
+    },
+    {
+      "rank": 94,
+      "nickname": "Sir Eggathon",
+      "timeMs": 19757,
+      "countryCode": "us",
+      "physicsVerified": true,
+      "replayIntegrityVerified": true
+    },
+    {
+      "rank": 95,
+      "nickname": "nitrogalaxy",
+      "timeMs": 19762,
+      "countryCode": "gb",
+      "physicsVerified": true,
+      "replayIntegrityVerified": true
+    },
+    {
+      "rank": 96,
+      "nickname": "WHERE'S THE FOOD?",
+      "timeMs": 19776,
+      "countryCode": null,
+      "physicsVerified": true,
+      "replayIntegrityVerified": true
+    },
+    {
+      "rank": 97,
+      "nickname": "Aguila 1",
+      "timeMs": 19787,
+      "countryCode": null,
+      "physicsVerified": true,
+      "replayIntegrityVerified": true
+    },
+    {
+      "rank": 98,
+      "nickname": "kyrthegoat",
+      "timeMs": 19790,
+      "countryCode": null,
+      "physicsVerified": true,
+      "replayIntegrityVerified": true
+    },
+    {
+      "rank": 99,
+      "nickname": "vulpineraindrop",
+      "timeMs": 19798,
+      "countryCode": null,
+      "physicsVerified": true,
+      "replayIntegrityVerified": true
+    },
+    {
+      "rank": 100,
+      "nickname": "shadow_rider",
+      "timeMs": 19801,
+      "countryCode": null,
+      "physicsVerified": true,
+      "replayIntegrityVerified": true
+    }
+  ]
+}

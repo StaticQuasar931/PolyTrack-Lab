@@ -1,6 +1,6 @@
 # Controls and shortcuts
 
-Build 1.12.0
+Build 1.13.0
 
 ## Driving and menus
 

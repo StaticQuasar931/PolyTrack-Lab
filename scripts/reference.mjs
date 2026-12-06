@@ -132,7 +132,7 @@ See [Music player](music.md) for audio hotkeys.
 ## Records and ghosts
 
 - Local Lab times are device-only and separated by setup. Recent runs keeps up to 200 summaries with a 1 MiB compatible recent replay budget. A run can restore its saved setup explicitly. Watch and Race retain your active settings. Ghosts use their own recorded physics.
-- Kodub Top 100 is a dated public reference. At this build’s capture cycle, ${audit.inventoryCount} identities are audited, including empty boards. Compare stock times against a saved snapshot. A listed position applies only within that snapshot. Unsupported or missing recordings are marked unavailable.
+- Rolling Hills Racer shows (StaticQuasar931) Ranked Top 100 as a separate dated, verified reference. Its Ranked best is 18.611 s, ahead of the saved Kodub best of 18.616 s. Ranked replay files are unavailable for this board. Other tracks use Kodub Top 100, a dated public reference. At this build’s capture cycle, ${audit.inventoryCount} identities are audited, including empty boards. Compare stock times against a saved snapshot. A listed position applies only within that snapshot. Unsupported or missing recordings are marked unavailable.
 - Ghost Party starts above ten and warns after 10, 20, 40, 50, 100, then each additional 50. Opt-in is per track and browser session. There is no fixed race cap after opt-in. The Top 100 selection is limited by the recordings in that board. Up to 100 moving ghosts have been browser tested. Very large races can freeze or crash the browser.
 - Native replays cannot capture proportional wheel input or Lab extra mechanic inputs. TAS and track-rule runs have separate record contexts. Times and setup metadata can still be saved.
 - Browser data is isolated per origin. Switching between localhost and Pages does not carry your saves. No Lab result upload, Firebase, Ranked account or online multiplayer is required.
@@ -141,10 +141,10 @@ See [Music player](music.md) for audio hotkeys.
 
 Garage and Editor retain the original tools. Terms & Privacy describes the site’s privacy settings. Lab Tools is the in-race menu and shows Original Physics, your custom setup or TAS Practice on the opener.
 `],
-  music: ['Music player', `Open Music player from home, Settings > Lab settings, Lab Tools, the optional mini player or Alt+M. Tap Play, a song’s Play button, or Play playlist to start. Original music switches back to the native soundtrack. Audio starts with a user action.
+  music: ['Music player', `Open Music player from home, Settings > Lab settings, Lab Tools, the optional mini player or Alt+M. Inside Physics Lab, choose Open music player near the section links to keep your draft open. Tap Play, a song’s Play button, or Play playlist to start. Original music switches back to the native soundtrack. Audio starts with a user action.
 
 ${table(['Control','Default and behavior'],[
-['Playlist','Race Mix by default. All songs, Race Mix, Vocal hits, Night Drive and Liked songs are available.'],
+['Playlist','Race Mix by default. All songs, Race Mix, Vocal hits, Night Drive, Neon Circuit, Scenic Drives and Liked songs are available. Search matches titles and artists in the selected playlist.'],
 ['Maximum volume','50% by default, 0–100%.'],
 ['Volume follows speed','Off by default. When on, gain rises smoothly until 240 km/h.'],
 ['Speed effect strength','55% by default, 0–100%. At 55%, standing gain is 45% of Maximum volume before stopped-mode attenuation. At 0% volume is independent of speed.'],
@@ -157,7 +157,7 @@ ${table(['Control','Default and behavior'],[
 ['Play, Pause, Skip','Alt+P plays or pauses. Alt+N skips. Alt+Up and Alt+Down change maximum volume by five percentage points. Shortcuts do not intercept typing or another open dialog.']
 ])}
 
-The same song plays through a usual crash or restart, subject to your stopped and between-track policies. A full page reload requires starting playback again. Settings, likes and the queue are saved on this device. Files are hosted with Lab under CC BY 4.0. Four tracks have vocals.
+The same song plays through a usual crash or restart, subject to your stopped and between-track policies. A full page reload requires starting playback again. Settings, likes and the queue are saved on this device. Files are hosted with Lab under CC BY 4.0. The library contains 33 tracks, including 8 vocal tracks. Open Spotify separately launches the external web player in another tab. Lab shortcuts and speed-based volume apply to Lab songs.
 
 | File | Track and artist | Source |
 | --- | --- | --- |
@@ -165,7 +165,15 @@ ${music}
 
 [CC BY 4.0 license](https://creativecommons.org/licenses/by/4.0/)
 `],
-  changelog: ['Versioned changelog', `## 1.12.0
+  changelog: ['Versioned changelog', `## 1.13.0
+
+- Added the verified Ranked Top 100 for Rolling Hills Racer.
+- Wider music player with Library, Up next, search and accessible icon controls.
+- Added Open music player inside Physics Lab.
+- Expanded the licensed soundtrack and added Neon Circuit and Scenic Drives.
+- Community Events uses equal-width cards for Kodub and Rolling Hills Racer.
+
+## 1.12.0
 
 - Community tracks now includes the Events row for the Kodub weekly and Rolling Hills Racer.
 - Native Play and Watch launch ghost selections. Added rank and range hotkeys.

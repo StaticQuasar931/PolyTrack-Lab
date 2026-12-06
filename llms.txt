@@ -1,6 +1,6 @@
 # PolyTrack Lab
 
-> Static reference for build 1.12.0. Local physics, racing, ghosts, courses and music. No game startup is required.
+> Static reference for build 1.13.0. Local physics, racing, ghosts, courses and music. No game startup is required.
 
 ## Reference
 

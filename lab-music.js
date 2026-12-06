@@ -11,12 +11,15 @@
     ['together', 'Together We Stand', '1000 Handz', '1000-handz/cc-by-free-to-use-gran-turismo-ep/together-we-stand-1'],
     ['time', "Don't You Think It's Time?", 'Andy G. Cohen', 'Andy_G_Cohen/Through_The_Lens/Andy_G_Cohen_-_Dont_You_Think_Its_Time']
   ].map(([id, title, artist, source]) => ({ id, title, artist, source: 'https://freemusicarchive.org/music/' + source + '/' }));
+  const bundledTracks = window.PolyTrackLabMusicPack?.songs || [];
+  songs.push(...bundledTracks);
   const library = new Map(songs.map(song => [song.id, song]));
   const playlists = {
     'All songs': songs.map(song => song.id),
     'Race Mix': ['live-action', 'nismo', 'torque', 'together'],
     'Vocal hits': ['shine', 'dance-away', 'silent-grey', 'time'],
     'Night Drive': ['dance-away', 'shine', 'time'],
+    ...window.PolyTrackLabMusicPack?.playlists,
     'Liked songs': []
   };
   const modes = { keep: 'Keep playing', quiet: 'Play quietly', pause: 'Pause and resume' };
@@ -60,7 +63,40 @@
   };
 
   const ref = {};
-  const list = () => settings.playlist === 'Liked songs' ? settings.liked : playlists[settings.playlist];
+  const list = () => settings.playlist === 'Liked songs' ? settings.liked
+    : settings.playlist === 'All songs' ? [...library.keys()] : playlists[settings.playlist];
+  const paths = {
+    play: 'M8 5v14l11-7z', pause: 'M8 5h2v14H8z M14 5h2v14h-2z',
+    skip: 'M5 5v14l11-7z M18 5v14', like: 'M12 20S3 15 3 8a4.5 4.5 0 0 1 9-1 4.5 4.5 0 0 1 9 1c0 7-9 12-9 12z',
+    queue: 'M4 5h15 M4 10h15 M4 15h8 M17 13v8 M13 17h8',
+    up: 'M6 14l6-6 6 6', down: 'M6 10l6 6 6-6', close: 'M6 6l12 12 M18 6L6 18',
+    music: 'M9 18V5l11-2v13 M9 7l11-2 M9 18a3 3 0 1 1-6 0 3 3 0 0 1 6 0 M20 16a3 3 0 1 1-6 0 3 3 0 0 1 6 0'
+  };
+  function drawIcon(control, icon, label) {
+    if (control.dataset.musicIcon === icon && control.getAttribute('aria-label') === label) return;
+    const ns = 'http://www.w3.org/2000/svg';
+    const svg = document.createElementNS(ns,'svg');
+    const shape = document.createElementNS(ns,'path');
+    svg.setAttribute('viewBox','0 0 24 24');
+    svg.setAttribute('aria-hidden','true');
+    shape.setAttribute('d',paths[icon]);
+    shape.setAttribute('fill',['play','pause'].includes(icon)?'currentColor':'none');
+    shape.setAttribute('stroke','currentColor');
+    shape.setAttribute('stroke-width','1.8');
+    shape.setAttribute('stroke-linecap','round');
+    shape.setAttribute('stroke-linejoin','round');
+    svg.append(shape);
+    control.classList.add('lab-music-icon');
+    control.dataset.musicIcon = icon;
+    control.setAttribute('aria-label',label);
+    control.title = label;
+    control.replaceChildren(svg);
+  }
+  function iconButton(icon,label,action) {
+    const control = button(label,action);
+    drawIcon(control,icon,label);
+    return control;
+  }
   async function play() {
     if (pending || !requested) return;
     const attempt = generation;
@@ -94,7 +130,7 @@
     current = id;
     requested = ownsMusic = true;
     error = '';
-    audio.src = 'audio/lab-music/' + id + '.mp3';
+    audio.src = library.get(id).url || 'audio/lab-music/' + id + '.mp3';
     setLevel(0);
     if (policy !== 'pause') void play();
     render();
@@ -178,7 +214,7 @@
       if (ref.miniTitle.textContent !== name) ref.miniTitle.textContent = name;
       ref.miniTitle.setAttribute('aria-label', 'Open music player');
       const action = requested ? 'Pause' : 'Play';
-      if (ref.miniPlay.textContent !== action) ref.miniPlay.textContent = action;
+      drawIcon(ref.miniPlay, requested?'pause':'play',action);
     }
     if (!ref.dialog) return;
     ref.volume.value = String(Math.round(settings.volume * 100));
@@ -188,7 +224,7 @@
     const action = requested ? 'Pause' : 'Play';
     const status = error || (requested && policy === 'pause' ? 'Auto-paused · resumes when this mode allows it.' : '');
     if (ref.now.textContent !== nowPlaying) ref.now.textContent = nowPlaying;
-    if (ref.play.textContent !== action) ref.play.textContent = action;
+    drawIcon(ref.play,requested?'pause':'play',action);
     if (ref.status.textContent !== status) ref.status.textContent = status;
   }
   function render() {
@@ -196,11 +232,18 @@
     if (!ref.dialog?.open) return;
     const focused = document.activeElement?.dataset.musicAction;
     ref.list.replaceChildren();
-    for (const id of list()) {
+    const filter = ref.search.value.trim().toLowerCase();
+    const matches = list().filter(id => {
+      const song = library.get(id);
+      return (song.title+' '+song.artist).toLowerCase().includes(filter);
+    });
+    ref.count.textContent = matches.length+' '+(matches.length===1?'song':'songs');
+    for (const id of matches) {
       const song = library.get(id);
       const row = element('li', '', 'lab-music-row');
-      const label = element('span', song.title + ' · ' + song.artist);
-      const play = button('Play', () => start(id));
+      const label = element('span', '', 'lab-music-track-name');
+      label.append(element('strong',song.title),element('small',song.artist));
+      const play = iconButton('play','Play '+song.title, () => start(id));
       play.setAttribute('aria-label', 'Play ' + song.title);
       const liked = settings.liked.includes(id);
       const like = button(liked ? 'Liked' : 'Like', () => {
@@ -208,6 +251,7 @@
         save();
         render();
       });
+      drawIcon(like,'like',(liked?'Unlike ':'Like ')+song.title);
       like.setAttribute('aria-pressed', String(liked));
       like.setAttribute('aria-label', (liked ? 'Unlike ' : 'Like ') + song.title);
       const queue = button('Add to queue', () => {
@@ -215,13 +259,13 @@
         save();
         render();
       });
-      queue.setAttribute('aria-label', 'Add ' + song.title + ' to queue');
+      drawIcon(queue,'queue','Add '+song.title+' to queue');
       queue.disabled = settings.queue.length >= 50;
       for (const [name, control] of Object.entries({ play, like, queue })) control.dataset.musicAction = name + '-' + id;
       row.append(label, play, like, queue);
       ref.list.append(row);
     }
-    if (!ref.list.children.length) ref.list.append(element('li', 'Like songs to see them here.'));
+    if (!ref.list.children.length) ref.list.append(element('li', filter?'No matching songs.':'Like songs to see them here.'));
     ref.queue.replaceChildren();
     for (const [index, id] of settings.queue.entries()) {
       const row = element('li', '', 'lab-music-row');
@@ -241,7 +285,11 @@
         control.setAttribute('aria-label', label + ' ' + library.get(id).title + ' in queue');
         return control;
       };
-      row.append(element('span', library.get(id).title), move(-1,'Move up'), move(1,'Move down'), remove);
+      const up=move(-1,'Move up'), down=move(1,'Move down');
+      drawIcon(up,'up',up.getAttribute('aria-label'));
+      drawIcon(down,'down',down.getAttribute('aria-label'));
+      drawIcon(remove,'close',remove.getAttribute('aria-label'));
+      row.append(element('span', library.get(id).title), up, down, remove);
       ref.queue.append(row);
     }
     if (!ref.queue.children.length) ref.queue.append(element('li', 'Queue is empty.'));
@@ -275,14 +323,14 @@
     ref.mini = mini;
     ref.miniTitle = button('Music player', () => lab.openMusicPlayer());
     ref.miniPlay = button('Play', togglePlayback);
-    mini.append(ref.miniTitle, ref.miniPlay, button('Skip', next));
+    mini.append(ref.miniTitle, ref.miniPlay, iconButton('skip','Skip',next));
     document.querySelector('.lab-track-tools')?.append(mini);
   }
   function mount() {
     const dialog = element('dialog', '', 'lab-music-dialog');
     dialog.setAttribute('aria-label', 'Music player');
     const header = element('header');
-    header.append(element('h2', 'Music player · Beta'), button('Close', () => dialog.close()));
+    header.append(element('h2', 'Music player'), iconButton('close','Close music player', () => dialog.close()));
     ref.dialog = dialog;
     ref.now = element('p');
     ref.now.setAttribute('aria-live', 'polite');
@@ -290,7 +338,7 @@
     ref.status.setAttribute('role', 'status');
     ref.play = button('Play', togglePlayback);
     const transport = element('div', '', 'lab-music-actions');
-    transport.append(ref.play, button('Skip', next), button('Original music', () => {
+    transport.append(ref.play, iconButton('skip','Skip',next), button('Original music', () => {
       requested = ownsMusic = false;
       generation++;
       audio.pause();
@@ -379,14 +427,37 @@
       credits.append(line);
     }
     const libraryPanel = element('section', '', 'lab-music-library');
-    libraryPanel.append(picker, button('Play playlist', () => {
+    libraryPanel.append(element('h3','Library'));
+    ref.count = element('span','','lab-music-count');
+    ref.search = element('input');
+    ref.search.type='search';
+    ref.search.placeholder='Search title or artist';
+    ref.search.setAttribute('aria-label','Search songs');
+    ref.search.addEventListener('input',render);
+    const selector = element('div','','lab-music-selector');
+    selector.append(picker, button('Play playlist', () => {
       if (list().length) start(list()[0]);
       else { error = 'Like a song to start this playlist.'; refreshTransport(); }
-    }), ref.list);
+    }));
+    libraryPanel.append(selector,ref.search,ref.count,ref.list);
     const preferences = element('details');
     preferences.append(element('summary', 'Playback settings'), options,
       element('p', 'Alt+M opens the player. Alt+P plays or pauses. Alt+N skips. Alt+↑ / Alt+↓ changes volume.'));
-    dialog.append(header, ref.now, transport, position, ref.status, libraryPanel, queue, preferences, credits);
+    const now = element('section','','lab-music-now');
+    now.append(ref.now,transport,position,ref.status);
+    const sidebar = element('aside','','lab-music-sidebar');
+    queue.open=true;
+    sidebar.append(queue,preferences,credits);
+    const external = element('a','Open Spotify separately');
+    external.href='https://open.spotify.com/';
+    external.target='_blank';
+    external.rel='noopener noreferrer';
+    const externalPanel = element('p','','lab-music-external');
+    externalPanel.append(external);
+    sidebar.append(externalPanel);
+    const columns=element('div','','lab-music-columns');
+    columns.append(libraryPanel,sidebar);
+    dialog.append(header,now,columns);
     document.body.append(dialog);
     window.addEventListener('keydown', event => {
       if (event.key !== 'Escape' || !dialog.open) return;
@@ -397,7 +468,7 @@
   }
   lab.openMusicPlayer = () => {
     if (!ref.dialog) mount();
-    if (!ref.dialog.open) ref.dialog.showModal();
+    if (!ref.dialog.open) { ref.dialog.showModal(); ref.dialog.querySelector('header button').focus(); }
     render();
   };
   document.addEventListener('DOMContentLoaded', () => { mountMini(); refreshTransport(); });

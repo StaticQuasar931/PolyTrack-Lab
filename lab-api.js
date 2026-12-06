@@ -325,6 +325,13 @@
     const parsed = parseTrackCode(code, expectedTrackId);
     runtime.playTrack(parsed.trackMetadata, parsed.trackData); return parsed;
   };
+  lab.previewTrackCode = (code, expectedTrackId, thumbnail) => {
+    const selector = [...document.querySelectorAll('.track-selection-ui')].find(node => !node.classList.contains('hidden') && node.labPreviewTrack);
+    if (!selector) throw Error('Open the track selector first.');
+    const parsed = parseTrackCode(code, expectedTrackId);
+    selector.labPreviewTrack(parsed.trackMetadata, parsed.trackData.environment, async () => parsed.trackData, 'custom', expectedTrackId, thumbnail);
+    return parsed;
+  };
   lab.saveCourseCode=code=>parseTrackCode(code);
   lab.watchTrackCode = (code, entries, expectedTrackId = null) => {
     if (!Array.isArray(entries) || !entries.length || entries.length > (lab.getGhostLimit?.(expectedTrackId)||10) || entries.some(entry => !entry?.recording || !entry.carStyle ||

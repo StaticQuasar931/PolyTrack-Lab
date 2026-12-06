@@ -1,1 +1,50 @@
-.lab-featured-dialog{width:min(1000px,calc(100vw - 32px));max-height:calc(100dvh - 32px);box-sizing:border-box;overflow:auto;padding:0;color:#fff;background:#212f62;border:2px solid #83cfe9;font:20px ForcedSquare,Arial,sans-serif;box-shadow:0 16px 60px #050d28cc}.lab-featured-dialog::backdrop{background:#0c1739d9}.lab-featured-dialog header{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:14px 20px;background:#182957;border-bottom:2px solid #6ea8d6}.lab-featured-dialog h2{margin:0;font-size:32px}.lab-featured-note{padding:0 20px;color:#c4d6ff}.lab-featured-cards{display:grid;grid-template-columns:1fr 1fr;gap:16px;padding:0 20px 20px}.lab-featured-card{display:flex;flex-direction:column;gap:10px;padding:16px;background:#17264e;border:2px solid #668bc2;border-top:4px solid #91e2ff;min-width:0}.lab-featured-card img{width:100%;height:180px;object-fit:contain;background:#142451}.lab-featured-card h3{margin:0;font-size:28px}.lab-featured-card p{margin:0;line-height:1.4}.lab-featured-card small{color:#99e5ff}.lab-featured-card>.button{margin-top:auto}.lab-featured-dialog .button{min-height:44px;font:20px ForcedSquare,Arial,sans-serif;padding:10px 16px;cursor:pointer}.lab-featured-dialog :focus-visible{outline:3px solid white;outline-offset:3px}.lab-featured-entry{font-size:22px!important;pointer-events:auto}.lab-featured-dialog[open]{pointer-events:auto}@media(max-width:650px){.lab-featured-cards{grid-template-columns:1fr}.lab-featured-dialog{width:calc(100vw - 12px);max-height:calc(100dvh - 12px)}.lab-featured-card img{height:140px}.lab-featured-dialog h2{font-size:26px}}
+
+/* Native Community events share one row with equal columns. */
+#ui .track-selection-ui .lab-events-row {
+  display: grid;
+  grid-template-columns: repeat(2,minmax(0,1fr));
+  gap: 12px;
+  align-items: stretch;
+  box-sizing: border-box;
+}
+#ui .track-selection-ui .lab-events-row > .group-title { grid-column: 1 / -1; }
+#ui .track-selection-ui .lab-events-row > :is(.track-of-the-week,.lab-rolling-event,.track-of-the-week-loading,.track-of-the-week-no-track) {
+  width: 100%; min-width: 0; max-width: none; height: auto;
+  margin: 0; box-sizing: border-box; grid-row: 2;
+}
+#ui .track-selection-ui .lab-events-row > .lab-rolling-event { grid-column: 2; }
+#ui .track-selection-ui .lab-events-row > :is(.track-of-the-week,.track-of-the-week-loading,.track-of-the-week-no-track) { grid-column: 1; }
+#ui .track-selection-ui .lab-events-row > .track > .button {
+  width: 100%; min-width: 0; max-width: none; height: 100%; min-height: 180px;
+  margin: 0; position: relative; overflow: hidden;
+}
+#ui .track-selection-ui .lab-events-row .lab-event-preview {
+  width: 100%; height: 112px; object-fit: contain; object-position: center; display: block;
+}
+#ui .track-selection-ui .lab-events-row .track-of-the-week-info { max-width: 100%; overflow-wrap: anywhere; }
+#ui .track-selection-ui .lab-events-row .lab-rolling-event .track-of-the-week-info { position: static; padding: 6px 8px; }
+@media(max-width:550px) {
+  #ui .track-selection-ui .lab-events-row { gap: 6px; }
+  #ui .track-selection-ui .lab-events-row > .track > .button { min-height: 140px; }
+  #ui .track-selection-ui .lab-events-row .lab-event-preview { height: 72px; }
+}
+
+#ui .track-selection-ui .lab-events-row > .track > .button {
+  display: flex; flex-direction: column; align-items: stretch; justify-content: flex-start;
+}
+#ui .track-selection-ui .lab-events-row .track-of-the-week > .button > :is(.cover,.thumbnail,.thumbnail-background) {
+  box-sizing: border-box; width: 100%; height: clamp(84px,12vw,155px); padding: 0;
+}
+#ui .track-selection-ui .lab-events-row .track-of-the-week > .button > .thumbnail { object-fit: contain; }
+#ui .track-selection-ui .lab-events-row .track-of-the-week > .button > .track-of-the-week-info,
+#ui .track-selection-ui .lab-events-row .lab-rolling-event > .button > .track-of-the-week-info {
+  padding: 8px; text-align: center;
+}
+#ui .track-selection-ui .lab-events-row .track-of-the-week-info > .title {
+  font-size: clamp(18px,3vw,34px); white-space: normal;
+}
+#ui .track-selection-ui .lab-events-row .track-of-the-week-info > .time-remaining { margin-top: 4px; font-size: 18px; }
+#ui .track-selection-ui .lab-events-row .track-of-the-week-info > :is(.date-range,.author) { font-size: 15px; }
+
+/* The native selector sets an inline weekly width for its original full row. */
+#ui .track-selection-ui .lab-events-row > .track-of-the-week { width: 100% !important; }

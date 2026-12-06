@@ -5,27 +5,29 @@
  const el=(tag,text,className)=>{const node=document.createElement(tag);if(text)node.textContent=text;if(className)node.className=className;return node;};
  lab.ensureFeaturedTracks = menu => {
    const row = menu.querySelector('[data-lab-events]')?.parentElement;
-   if (!row || row.querySelector('.lab-rolling-event')) return;
+   if (!row) return;
+   row.classList.add('lab-events-row');
+   if (row.querySelector('.lab-rolling-event')) return;
    const card = el('div', '', 'track lab-rolling-event');
    const button = el('button', '', 'button');
-   const title = el('div', '', 'track-title');
-   title.append(el('p', rolling.name));
-   const image = el('img', '', 'thumbnail');
+   const info = el('div', '', 'track-of-the-week-info');
+   info.append(el('div', 'Rolling Hills Racer', 'title'), el('div', 'By '+rolling.author, 'author'));
+   const image = el('img', '', 'lab-event-preview');
    image.src = rolling.thumbnailUrl;
    image.alt = '';
    const status = el('div', 'Featured course', 'record');
    status.setAttribute('role', 'status');
    button.type = 'button';
-   button.setAttribute('aria-label', 'Play Rolling Hills Racer');
-   button.append(title, image, status);
+   button.setAttribute('aria-label', 'Open Rolling Hills Racer');
+   info.append(status);
+   button.append(image, info);
    button.addEventListener('click', async () => {
      button.disabled = true;
      try {
        const response = await fetch(rolling.trackPath);
        if (!response.ok) throw Error('Course unavailable. Try again.');
        const code = (await response.text()).trim();
-       lab.markTrackStarting?.();
-       lab.playTrackCode(code, rolling.trackId);
+       lab.previewTrackCode(code, rolling.trackId, rolling.thumbnailUrl);
      } catch (error) {
        status.textContent = error.message;
      } finally {

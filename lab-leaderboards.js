@@ -2,6 +2,8 @@
 (() => {
   'use strict';
   const lab = window.PolyTrackLab;
+  const rankedTracks = new Set(['fb769ac2ea77e8f19a21a9dd3071742f2342bd49c41e4748d7e8c7903d4f0778']);
+  const boardName = id => rankedTracks.has(id) ? '(StaticQuasar931) Ranked Top 100' : 'Kodub top 100';
   const time = ms => `${Math.floor(ms / 60000)}:${String(Math.floor(ms / 1000) % 60).padStart(2, '0')}.${String(Math.floor(ms % 1000)).padStart(3, '0')}`;
   function countStatus(snapshot) {
     if (!snapshot) return { kind: 'loading', label: 'Loading', description: 'Loading saved result count' };
@@ -21,6 +23,19 @@
     const ahead = entries.filter(entry => entry.timeMs < best).length;
     if (ahead === count && (count >= 100 || snapshot.total > count)) return { kind: 'outside', text: `${prefix} is outside the saved top ${count}. Its overall Kodub position cannot be determined from this capture.` };
     return { kind: 'placed', position: ahead + 1, text: `${prefix} would fit at #${ahead + 1} among the ${count} saved results. This is a snapshot comparison, not an overall Kodub rank. Your time has not been uploaded.` };
+  }
+  async function loadRankedReference(trackId) {
+    const response = await fetch('snapshots/ranked/'+trackId+'.json',{cache:'no-cache'});
+    if (!response.ok) throw Error('Saved Ranked reference is unavailable.');
+    const snapshot = await response.json();
+    const entries = snapshot.entries;
+    if (snapshot.trackId!==trackId || snapshot.source!=='StaticQuasar931 Ranked' ||
+        !Number.isFinite(Date.parse(snapshot.capturedAt)) || !Number.isSafeInteger(snapshot.total) ||
+        !Array.isArray(entries) || entries.length>100 || snapshot.total<entries.length ||
+        !entries.every((row,i)=>row.rank===i+1 && row.physicsVerified===true && row.replayIntegrityVerified===true &&
+          Number.isSafeInteger(row.timeMs) && row.timeMs>0 && (i===0 || row.timeMs>=entries[i-1].timeMs) &&
+          typeof row.nickname==='string')) throw Error('Invalid saved Ranked reference.');
+    return {...snapshot,available:true,ranked:true};
   }
   lab.leaderboardReference = { countStatus, comparison };
   const ui = document.getElementById('ui');
@@ -117,7 +132,7 @@
       const nativeWatch=ui.querySelector('.track-info-ui .side-panel > .button.watch');
       if(nativeWatch){nativeWatch.dataset.labPublicSelection=String(state.active==='snapshot'&&selectedPublic.size>0);nativeWatch.disabled=!(state.active==='snapshot'&&selectedPublic.size)&&!(lab.getPersonalBest?.(state.trackId)>0&&lab.replayEnabled?.()!==false);}
       if(state.active==='snapshot'&&selectedPublic.size){note.classList.remove('no-opponents');note.textContent=`${selectedPublic.size} Original ghost${selectedPublic.size===1?'':'s'} · You: ${lab.getSetupIdentity().label}. Play to race; Watch to spectate.`;}
-      else {note.classList.add('no-opponents');note.textContent=state.active==='snapshot'?'Select ghosts on the left, then choose Play or Watch.':'Click a saved time for its physics and replay actions.';}
+      else {note.classList.add('no-opponents');note.textContent=state.active==='snapshot'?(rankedTracks.has(state.trackId)?'Saved Ranked results are reference times. Play uses your current setup.':'Select ghosts on the left, then choose Play or Watch.'):'Click a saved time for its physics and replay actions.';}
     }
     const state = { trackId: null, snapshot: null, error: null, token: 0, active: 'local', load: null, render: null, refreshComparison: null };
     function select(source) {
@@ -127,7 +142,7 @@
       experiments.hidden=snapshot;
       localSummary.hidden = snapshot;
       for (const [button, selected] of [[local, !snapshot], [reference, snapshot]]) { button.setAttribute('aria-selected', String(selected)); button.tabIndex = selected ? 0 : -1; }
-      heading.textContent = snapshot ? 'Kodub top 100' : 'Lab experiments';
+      heading.textContent = snapshot ? boardName(state.trackId) : 'Lab experiments';
       subheading.textContent = snapshot ? 'Saved reference · Original physics' : 'PB per setup · This device';
       updateOpponentSummary();
       if (snapshot) render();
@@ -152,6 +167,11 @@
     }
     function refreshComparison() {
       if (!state.snapshot) { localSummary.textContent = 'Local places apply to this device. Checking the saved Kodub reference…'; return null; }
+      if (state.snapshot.ranked) {
+        const result = {kind:'reference',text:'Local places apply to this device. Ranked displays a dated verified results snapshot.'};
+        localSummary.textContent = result.text;
+        return result;
+      }
       const best = lab.getPersonalBest?.(state.trackId), result = comparison(state.snapshot, best, lab.getPhysicsKey?.() === 'stock');
       const prefix = Number.isFinite(best) && best > 0 ? `Local best ${time(best)}` : 'Local places apply to this device';
       const messages = {
@@ -170,7 +190,7 @@
     function updateStatus() {
       const status = countStatus(state.snapshot);
       reference.dataset.snapshotCount = status.kind; badge.textContent = status.label;
-      reference.setAttribute('aria-label', 'Kodub top 100: ' + status.description);
+      reference.setAttribute('aria-label', boardName(state.trackId) + ': ' + status.description);
       reference.title = status.description; announcement.textContent = status.description;
     }
     function render() {
@@ -179,6 +199,24 @@
       if (!state.snapshot) { panel.append(make('p', 'lab-board-note', 'Loading saved public results…')); return; }
       if (!state.snapshot.available) { panel.append(make('p', 'lab-board-empty', state.error || 'No public snapshot is saved for this track. Local Lab times still work.')); return; }
       const snapshot = state.snapshot;
+      if (snapshot.ranked) {
+        const date = new Date(snapshot.capturedAt).toLocaleDateString();
+        const note = make('p','lab-board-note', 'Captured '+date+' · '+snapshot.entries.length+' verified Ranked results. Ranked replays are unavailable in Lab.');
+        const source = make('a','','View published source');
+        source.href = snapshot.sourceUrl;
+        source.target = '_blank';
+        source.rel = 'noopener noreferrer';
+        const results = make('ol','lab-public-list');
+        results.setAttribute('aria-label','Verified Ranked times');
+        for (const entry of snapshot.entries) {
+          const row=make('li','lab-public-row lab-ranked-row');
+          row.append(make('span','lab-public-rank','#'+entry.rank),make('span','lab-public-name',entry.nickname||'Anonymous'),
+            make('span','lab-public-time',time(entry.timeMs)));
+          results.append(row);
+        }
+        panel.append(note,source,results);
+        return;
+      }
       const captureId=state.trackId;
       const date = new Date(snapshot.capturedAt).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' });
       const note = make('div', 'lab-snapshot-summary');
@@ -291,11 +329,16 @@
     }
     state.load = async id => {
       if (!id || state.trackId === id) return;
-      selectedPublic.clear();state.trackId = id; state.snapshot = null; state.error = null; const request = ++state.token; updateStatus();renderExperiments();
+      selectedPublic.clear();state.trackId = id;
+      reference.firstElementChild.textContent = boardName(id);
+      if (state.active === 'snapshot') heading.textContent = boardName(id);
+      state.snapshot = null; state.error = null; const request = ++state.token; updateStatus();renderExperiments();
       refreshComparison();
       if (state.active === 'snapshot') render();
       try {
-        const snapshot = await lab.getPublicLeaderboard(id);
+        const snapshot = rankedTracks.has(id)
+          ? await loadRankedReference(id)
+          : await lab.getPublicLeaderboard(id);
         if (request !== state.token || !board.isConnected) return;
         state.snapshot = snapshot;
       } catch (error) {
