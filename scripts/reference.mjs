@@ -123,7 +123,7 @@ See [Music player](music.md) for audio hotkeys.
 `],
   features: ['Tracks, records and features', `## Tracks and course tools
 
-- Play > Community tracks > Events contains the Kodub weekly track and Rolling Hills Racer. Availability of the weekly course follows the live or saved feed. The saved selection is dated. Events are playable with your own settings.
+- Play > Community tracks > Events contains the Kodub weekly track and Rolling Hills Racer. Availability of the weekly course follows the live or saved feed. The saved selection is dated. The two banners stack on narrow screens. Open Track opens the native preview. Events are playable with your own settings.
 - Play > Custom tracks > Extra Tracks is the community library. The current catalog contains ${catalog.length} entries. Use search, filters, sorting, Surprise me, local likes or ratings, and import before playing. Public source metadata is synced from Ranked. No competitive account or event scoring is required.
 - Lab Runway: Desert Skyway is a 3,020 m circuit around 60 m above the desert. Try boosts & rings opens a separate demo and restores your prior setup afterward.
 - Lab track tools can create PolyTrackLab1 course packages from native tracks with physics, checkpoint sections, boost pads, gravity fields and bonus ring gates. Use editor view center places the field or object at the native editor target. Lab Import recognizes these packages. Native exports retain geometry and omit Lab rules. Dynamic course runs have separate records and cannot produce native replays.
@@ -145,19 +145,21 @@ Garage and Editor retain the original tools. Terms & Privacy describes the site�
 
 ${table(['Control','Default and behavior'],[
 ['Playlist','Race Mix by default. All songs, Race Mix, Vocal hits, Night Drive, Neon Circuit, Scenic Drives and Liked songs are available. Search matches titles and artists in the selected playlist.'],
-['Maximum volume','50% by default, 0–100%.'],
-['Volume follows speed','Off by default. When on, gain rises smoothly until 240 km/h.'],
-['Speed effect strength','55% by default, 0–100%. At 55%, standing gain is 45% of Maximum volume before stopped-mode attenuation. At 0% volume is independent of speed.'],
+['Master volume','Visible in Volume. Defaults to 50%, 0–100%. Caps Lab music at all times.'],
+['Volume follows speed','Off by default. When on, gain rises smoothly from Speed minimum at 0 km/h to Speed maximum at 240 km/h in a track or replay. Between tracks, Master volume and the chosen transition mode apply.'],
+['Speed minimum / Speed maximum','Defaults are 45% and 100% of Master volume. Each has a 0–100% range, subject to minimum staying at or below maximum. Equal values keep level constant in a race.'],
+['Live volume / Speed effect depth','Live volume is the current smoothed level as a percentage of full output after stopped or transition behavior. Speed effect depth is the difference between the two limits in percentage points.'],
+['Reset volume defaults','Restores Master volume, the toggle and both speed limits.'],
 ['Show in-race mini player','Off by default. In-race top-right controls open the player, play/pause and skip.'],
 ['When stopped','Keep playing by default. Play quietly reduces volume to 35% of its calculated level after a brief stop. Pause and resume fades out and pauses.'],
 ['Between tracks','Keep playing by default. After a brief transition, choose normal volume, quiet playback or pause until returning to a race.'],
 ['Song position','Seek in seconds after the current recording loads.'],
 ['Up next','Add to queue, Move up, Move down, Remove, or Clear queue. The queue plays before playlist continuation and holds up to 50 items.'],
 ['Like','Toggles whether a track appears in Liked songs.'],
-['Play, Pause, Skip','Alt+P plays or pauses. Alt+N skips. Alt+Up and Alt+Down change maximum volume by five percentage points. Shortcuts do not intercept typing or another open dialog.']
+['Play, Pause, Skip','Alt+P plays or pauses. Alt+N skips. Alt+Up and Alt+Down change master volume by five percentage points. Shortcuts do not intercept typing or another open dialog.']
 ])}
 
-The same song plays through a usual crash or restart, subject to your stopped and between-track policies. A full page reload requires starting playback again. Settings, likes and the queue are saved on this device. Files are hosted with Lab under CC BY 4.0. The library contains 33 tracks, including 8 vocal tracks. Open Spotify separately launches the external web player in another tab. Lab shortcuts and speed-based volume apply to Lab songs.
+The same song plays through a usual crash or restart, subject to your stopped and between-track policies. A full page reload requires starting playback again. Settings, likes and the queue are saved on this device. Files are hosted with Lab under CC BY 4.0. The library contains 33 tracks, including 8 vocal tracks. Open Spotify (new tab) launches the external web player in another tab. Lab shortcuts and speed-based volume apply to Lab songs.
 
 | File | Track and artist | Source |
 | --- | --- | --- |
@@ -165,7 +167,13 @@ ${music}
 
 [CC BY 4.0 license](https://creativecommons.org/licenses/by/4.0/)
 `],
-  changelog: ['Versioned changelog', `## 1.13.0
+  changelog: ['Versioned changelog', `## 1.14.0
+
+- Community Events shows horizontal cards with distinct Open Track actions and stacks them at narrow widths.
+- Music player puts Now playing and Volume up front and keeps the Library and Up next separate.
+- Added independent speed volume limits, a live volume meter and a text and fill depth indicator.
+
+## 1.13.0
 
 - Added the verified Ranked Top 100 for Rolling Hills Racer.
 - Wider music player with Library, Up next, search and accessible icon controls.

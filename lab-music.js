@@ -26,13 +26,18 @@
   const key = 'polytrack-lab:music-beta:v1';
   let saved;
   try { saved = JSON.parse(localStorage.getItem(key)); } catch {}
+  const volumeDefaults = { volume: 0.5, reactive: false, speedMin: 0.45, speedMax: 1 };
   const max = value => Number.isFinite(value) ? Math.min(1, Math.max(0, value)) : 0.5;
   const mode = (value, fallback) => Object.hasOwn(modes, value) ? value : fallback;
   const ids = value => Array.isArray(value) ? value.filter(id => library.has(id)).slice(0, 50) : [];
+  const speedMax = Number.isFinite(saved?.speedMax) ? max(saved.speedMax) : volumeDefaults.speedMax;
+  const speedMin = Number.isFinite(saved?.speedMin) ? max(saved.speedMin)
+    : Number.isFinite(saved?.intensity) ? 1 - max(saved.intensity) : volumeDefaults.speedMin;
   const settings = {
     volume: max(saved?.volume),
     reactive: saved?.reactive === true,
-    intensity: Number.isFinite(saved?.intensity) ? max(saved.intensity) : 0.55,
+    speedMin: Math.min(speedMin, speedMax),
+    speedMax,
     mini: saved?.mini === true,
     idle: mode(saved?.idle, 'keep'),
     between: mode(saved?.between, 'keep'),
@@ -90,10 +95,13 @@
     control.dataset.musicIcon = icon;
     control.setAttribute('aria-label',label);
     control.title = label;
+    const caption = control.dataset.musicCaption;
     control.replaceChildren(svg);
+    if (caption !== undefined) control.append(element('span', caption || label));
   }
-  function iconButton(icon,label,action) {
+  function iconButton(icon,label,action,caption) {
     const control = button(label,action);
+    if (caption !== undefined) control.dataset.musicCaption = caption;
     drawIcon(control,icon,label);
     return control;
   }
@@ -174,9 +182,12 @@
       policy = nextPolicy;
       refreshTransport();
     }
-    const reactive = settings.reactive && inRace ? 1 - settings.intensity * (1 - Math.min(1, kmh / 240)) : 1;
-    const target = settings.volume * reactive * (policy === 'quiet' ? 0.35 : policy === 'pause' ? 0 : 1);
+    const speedMix = settings.reactive && inRace
+      ? settings.speedMin + (settings.speedMax - settings.speedMin) * Math.min(1, kmh / 240)
+      : 1;
+    const target = settings.volume * speedMix * (policy === 'quiet' ? 0.35 : policy === 'pause' ? 0 : 1);
     setLevel(Math.min(settings.volume, level + (target - level) * (1 - Math.exp(-dt / 0.5))));
+    updateVolumeReadout(inRace, kmh);
     if (policy === 'pause' && level < 0.004 && !audio.paused && !pending) audio.pause();
     else if (policy !== 'pause' && requested && audio.paused && !audio.ended) void play();
   }
@@ -207,6 +218,36 @@
     field.append(control);
     return field;
   }
+  const percent = value => Math.round(value * 100) + '%';
+  function updateVolumeReadout(inRace, kmh) {
+    if (!ref.dialog?.open) return;
+    const effective = ownsMusic && requested && !audio.paused ? level : 0;
+    const measured = percent(effective);
+    const reading = !ownsMusic || !requested || audio.paused ? measured + ' · ' + (ownsMusic ? 'Paused' : 'Lab music idle')
+      : measured + ' · ' + (inRace ? Math.round(kmh) + ' km/h' : 'Between tracks');
+    if (ref.liveText.textContent !== reading) {
+      ref.liveText.textContent = reading;
+      ref.liveMeter.value = Math.round(effective * 100);
+    }
+  }
+  function refreshVolumeControls() {
+    if (!ref.volume) return;
+    ref.volume.value = String(Math.round(settings.volume * 100));
+    ref.speedMin.max = String(Math.round(settings.speedMax * 100));
+    ref.speedMax.min = String(Math.round(settings.speedMin * 100));
+    ref.speedMin.value = String(Math.round(settings.speedMin * 100));
+    ref.speedMax.value = String(Math.round(settings.speedMax * 100));
+    for (const key of ['volume', 'speedMin', 'speedMax']) {
+      const value = percent(settings[key]);
+      ref[key + 'Text'].textContent = value;
+      ref[key].setAttribute('aria-valuetext', value);
+    }
+    ref.reactive.setAttribute('aria-checked', String(settings.reactive));
+    ref.reactiveState.textContent = settings.reactive ? 'On' : 'Off';
+    const depth = Math.round((settings.speedMax - settings.speedMin) * 100);
+    ref.depth.value = depth;
+    ref.depthText.textContent = depth + ' percentage points';
+  }
   function refreshTransport() {
     if (ref.mini) {
       ref.mini.hidden = !settings.mini;
@@ -217,14 +258,16 @@
       drawIcon(ref.miniPlay, requested?'pause':'play',action);
     }
     if (!ref.dialog) return;
-    ref.volume.value = String(Math.round(settings.volume * 100));
-    ref.percent.textContent = ref.volume.value + '%';
+    refreshVolumeControls();
+    const inRace = ['game','replay'].includes(document.body.dataset.labScene);
+    updateVolumeReadout(inRace, inRace && performance.now() - speedAt < 600 ? speed : 0);
     const song = library.get(current);
-    const nowPlaying = song ? song.title + ' · ' + song.artist : 'Choose a song or press Play.';
+    const nowPlaying = song && ownsMusic ? song.title + ' · ' + song.artist : 'Choose a song or press Play.';
     const action = requested ? 'Pause' : 'Play';
-    const status = error || (requested && policy === 'pause' ? 'Auto-paused · resumes when this mode allows it.' : '');
+    const status = error || (requested && policy === 'pause' ? 'Auto-paused' : requested ? 'Playing' : ownsMusic ? 'Paused' : 'Original soundtrack');
     if (ref.now.textContent !== nowPlaying) ref.now.textContent = nowPlaying;
     drawIcon(ref.play,requested?'pause':'play',action);
+    ref.original.setAttribute('aria-pressed', String(!ownsMusic));
     if (ref.status.textContent !== status) ref.status.textContent = status;
   }
   function render() {
@@ -243,6 +286,10 @@
       const row = element('li', '', 'lab-music-row');
       const label = element('span', '', 'lab-music-track-name');
       label.append(element('strong',song.title),element('small',song.artist));
+      if (id === current && ownsMusic) {
+        row.setAttribute('aria-current', 'true');
+        label.append(element('small','Current song','lab-music-selected'));
+      }
       const play = iconButton('play','Play '+song.title, () => start(id));
       play.setAttribute('aria-label', 'Play ' + song.title);
       const liked = settings.liked.includes(id);
@@ -251,6 +298,7 @@
         save();
         render();
       });
+      like.dataset.musicCaption = liked ? 'Liked' : 'Like';
       drawIcon(like,'like',(liked?'Unlike ':'Like ')+song.title);
       like.setAttribute('aria-pressed', String(liked));
       like.setAttribute('aria-label', (liked ? 'Unlike ' : 'Like ') + song.title);
@@ -259,6 +307,7 @@
         save();
         render();
       });
+      queue.dataset.musicCaption = 'Queue';
       drawIcon(queue,'queue','Add '+song.title+' to queue');
       queue.disabled = settings.queue.length >= 50;
       for (const [name, control] of Object.entries({ play, like, queue })) control.dataset.musicAction = name + '-' + id;
@@ -326,6 +375,76 @@
     mini.append(ref.miniTitle, ref.miniPlay, iconButton('skip','Skip',next));
     document.querySelector('.lab-track-tools')?.append(mini);
   }
+  function buildVolumeSection() {
+    const volume = element('section', '', 'lab-music-volume');
+    volume.setAttribute('aria-labelledby', 'lab-music-volume-title');
+    const heading = element('h3', 'Volume');
+    heading.id = 'lab-music-volume-title';
+    function slider(key, label, description) {
+      const field = element('label', '', 'lab-music-volume-field');
+      const title = element('span', label);
+      const input = element('input');
+      input.type = 'range';
+      input.min = '0';
+      input.max = '100';
+      const help = element('small', description);
+      help.id = 'lab-music-help-' + key;
+      input.setAttribute('aria-label', label);
+      input.setAttribute('aria-describedby', help.id);
+      const value = element('span', '', 'lab-music-value');
+      value.setAttribute('aria-hidden', 'true');
+      ref[key] = input;
+      ref[key + 'Text'] = value;
+      input.addEventListener('input', () => {
+        settings[key] = Number(input.value) / 100;
+        if (key === 'volume') setLevel(Math.min(level, settings.volume));
+        save();
+        refreshVolumeControls();
+      });
+      field.append(title, value, input, help);
+      return field;
+    }
+    ref.reactive = button('', () => {
+      settings.reactive = !settings.reactive;
+      save();
+      refreshVolumeControls();
+    });
+    ref.reactive.classList.add('lab-music-reactive');
+    ref.reactive.setAttribute('role', 'switch');
+    ref.reactive.setAttribute('aria-label', 'Volume follows speed');
+    ref.reactiveState = element('strong');
+    ref.reactive.append(element('span', 'Volume follows speed'), ref.reactiveState);
+    const meters = element('div', '', 'lab-music-meters');
+    function meter(key, label) {
+      const field = element('div', '', 'lab-music-meter');
+      const track = element('meter');
+      track.setAttribute('aria-label', label);
+      track.min = 0;
+      track.max = 100;
+      track.value = 0;
+      ref[key] = track;
+      const value = element('span');
+      field.append(element('strong', label), value, track);
+      return { field, value };
+    }
+    const live = meter('liveMeter', 'Live volume');
+    const depth = meter('depth', 'Speed effect depth');
+    ref.liveText = live.value;
+    ref.depthText = depth.value;
+    meters.append(live.field, depth.field);
+    const limits = element('div', '', 'lab-music-limits');
+    limits.append(
+      slider('speedMin', 'Speed minimum', 'At 0 km/h, as a share of master.'),
+      slider('speedMax', 'Speed maximum', 'At 240 km/h or above, as a share of master.')
+    );
+    volume.append(heading, button('Reset volume defaults', () => {
+      Object.assign(settings, volumeDefaults);
+      setLevel(Math.min(level, settings.volume));
+      save();
+      refreshTransport();
+    }), slider('volume', 'Master volume', 'Caps the Lab soundtrack at all times.'), ref.reactive, limits, meters);
+    return volume;
+  }
   function mount() {
     const dialog = element('dialog', '', 'lab-music-dialog');
     dialog.setAttribute('aria-label', 'Music player');
@@ -337,30 +456,17 @@
     ref.status = element('p', '', 'lab-music-status');
     ref.status.setAttribute('role', 'status');
     ref.play = button('Play', togglePlayback);
+    ref.play.dataset.musicCaption = '';
+    const skip = iconButton('skip','Skip',next,'Skip');
     const transport = element('div', '', 'lab-music-actions');
-    transport.append(ref.play, iconButton('skip','Skip',next), button('Original music', () => {
+    ref.original = button('Original music', () => {
       requested = ownsMusic = false;
       generation++;
       audio.pause();
       error = '';
-      refreshTransport();
-    }));
-    const volume = element('label', 'Maximum volume ');
-    const range = element('input');
-    range.type = 'range';
-    range.min = '0';
-    range.max = '100';
-    range.value = String(Math.round(settings.volume * 100));
-    const percent = element('output', range.value + '%');
-    range.addEventListener('input', () => {
-      settings.volume = max(Number(range.value) / 100);
-      percent.textContent = range.value + '%';
-      setLevel(Math.min(level, settings.volume));
-      save();
+      render();
     });
-    ref.volume = range;
-    ref.percent = percent;
-    volume.append(range, percent);
+    transport.append(ref.play, skip, ref.original);
     const position = element('label', 'Song position ');
     const seek = element('input');
     seek.type = 'range';
@@ -378,33 +484,23 @@
     }
     for (const event of ['timeupdate','durationchange','emptied']) audio.addEventListener(event, updatePosition);
     seek.addEventListener('input', () => { if (!seek.disabled) audio.currentTime = Number(seek.value); });
-    position.append(seek,elapsed);
-    const intensity = element('label', 'Speed effect strength ');
-    const amount = element('input');
-    amount.type = 'range';
-    amount.min = '0';
-    amount.max = '100';
-    amount.value = String(Math.round(settings.intensity * 100));
-    amount.disabled = !settings.reactive;
-    const strength = element('output', amount.value + '%');
-    amount.addEventListener('input', () => { settings.intensity = max(Number(amount.value)/100); strength.textContent = amount.value+'%'; save(); });
-    intensity.append(amount,strength);
+    position.replaceChildren(element('span', 'Song position'), seek, elapsed);
     const mini = element('label', 'Show in-race mini player ');
     const miniCheck = element('input');
     miniCheck.type = 'checkbox';
     miniCheck.checked = settings.mini;
     miniCheck.addEventListener('change', () => { settings.mini = miniCheck.checked; save(); refreshTransport(); });
-    mini.append(miniCheck);
-    const reactive = element('label', 'Volume follows speed ', 'lab-music-reactive');
-    const check = element('input');
-    check.type = 'checkbox';
-    check.checked = settings.reactive;
-    check.addEventListener('change', () => { settings.reactive = check.checked; amount.disabled = !check.checked; save(); });
-    reactive.append(check);
-    const options = element('div', '', 'lab-music-settings');
-    options.append(volume, reactive, intensity, mini,
+    const miniState = element('strong', settings.mini ? 'On' : 'Off');
+    miniCheck.setAttribute('aria-label', 'Show in-race mini player');
+    miniCheck.addEventListener('change', () => { miniState.textContent = miniCheck.checked ? 'On' : 'Off'; });
+    mini.prepend(miniCheck);
+    mini.append(miniState);
+    const behavior = element('fieldset');
+    behavior.append(element('legend', 'Playback behavior'),
       select('When stopped', modes, settings.idle, value => { settings.idle = value; }),
       select('Between tracks', modes, settings.between, value => { settings.between = value; }));
+    const display = element('fieldset');
+    display.append(element('legend', 'In-race display'), mini);
     ref.list = element('ul', '', 'lab-music-list');
     const picker = select('Playlist', Object.fromEntries(Object.keys(playlists).map(name => [name, name])), settings.playlist, value => {
       settings.playlist = value;
@@ -412,8 +508,8 @@
     });
     ref.queue = element('ol', '', 'lab-music-list');
     ref.clear = button('Clear queue', () => { settings.queue = []; save(); render(); });
-    const queue = element('details');
-    queue.append(element('summary', 'Up next'), ref.queue, ref.clear);
+    const queue = element('section', '', 'lab-music-queue');
+    queue.append(element('h3', 'Up next'), ref.queue, ref.clear);
     const credits = element('details');
     credits.append(element('summary', 'Music credits'));
     for (const song of songs) {
@@ -441,14 +537,19 @@
     }));
     libraryPanel.append(selector,ref.search,ref.count,ref.list);
     const preferences = element('details');
-    preferences.append(element('summary', 'Playback settings'), options,
-      element('p', 'Alt+M opens the player. Alt+P plays or pauses. Alt+N skips. Alt+↑ / Alt+↓ changes volume.'));
+    const shortcuts = element('fieldset');
+    shortcuts.append(element('legend', 'Keyboard shortcuts'),
+      element('p', 'Alt+M opens the player. Alt+P plays or pauses. Alt+N skips. Alt+↑ / Alt+↓ changes master volume.'));
+    const options = element('div', '', 'lab-music-settings');
+    options.append(behavior, display, shortcuts);
+    preferences.append(element('summary', 'Playback settings'), options);
     const now = element('section','','lab-music-now');
-    now.append(ref.now,transport,position,ref.status);
+    now.append(element('h3', 'Now playing'), ref.now, transport, position, ref.status);
+    const dashboard = element('div', '', 'lab-music-dashboard');
+    dashboard.append(now, buildVolumeSection());
     const sidebar = element('aside','','lab-music-sidebar');
-    queue.open=true;
     sidebar.append(queue,preferences,credits);
-    const external = element('a','Open Spotify separately');
+    const external = element('a','Open Spotify (new tab)');
     external.href='https://open.spotify.com/';
     external.target='_blank';
     external.rel='noopener noreferrer';
@@ -457,7 +558,7 @@
     sidebar.append(externalPanel);
     const columns=element('div','','lab-music-columns');
     columns.append(libraryPanel,sidebar);
-    dialog.append(header,now,columns);
+    dialog.append(header,dashboard,columns);
     document.body.append(dialog);
     window.addEventListener('keydown', event => {
       if (event.key !== 'Escape' || !dialog.open) return;

@@ -1,6 +1,12 @@
 # Versioned changelog
 
-Build 1.13.0
+Build 1.14.0
+
+## 1.14.0
+
+- Community Events shows horizontal cards with distinct Open Track actions and stacks them at narrow widths.
+- Music player puts Now playing and Volume up front and keeps the Library and Up next separate.
+- Added independent speed volume limits, a live volume meter and a text and fill depth indicator.
 
 ## 1.13.0
 

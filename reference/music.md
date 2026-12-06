@@ -1,24 +1,26 @@
 # Music player
 
-Build 1.13.0
+Build 1.14.0
 
 Open Music player from home, Settings > Lab settings, Lab Tools, the optional mini player or Alt+M. Inside Physics Lab, choose Open music player near the section links to keep your draft open. Tap Play, a song’s Play button, or Play playlist to start. Original music switches back to the native soundtrack. Audio starts with a user action.
 
 | Control | Default and behavior |
 | --- | --- |
 | Playlist | Race Mix by default. All songs, Race Mix, Vocal hits, Night Drive, Neon Circuit, Scenic Drives and Liked songs are available. Search matches titles and artists in the selected playlist. |
-| Maximum volume | 50% by default, 0–100%. |
-| Volume follows speed | Off by default. When on, gain rises smoothly until 240 km/h. |
-| Speed effect strength | 55% by default, 0–100%. At 55%, standing gain is 45% of Maximum volume before stopped-mode attenuation. At 0% volume is independent of speed. |
+| Master volume | Visible in Volume. Defaults to 50%, 0–100%. Caps Lab music at all times. |
+| Volume follows speed | Off by default. When on, gain rises smoothly from Speed minimum at 0 km/h to Speed maximum at 240 km/h in a track or replay. Between tracks, Master volume and the chosen transition mode apply. |
+| Speed minimum / Speed maximum | Defaults are 45% and 100% of Master volume. Each has a 0–100% range, subject to minimum staying at or below maximum. Equal values keep level constant in a race. |
+| Live volume / Speed effect depth | Live volume is the current smoothed level as a percentage of full output after stopped or transition behavior. Speed effect depth is the difference between the two limits in percentage points. |
+| Reset volume defaults | Restores Master volume, the toggle and both speed limits. |
 | Show in-race mini player | Off by default. In-race top-right controls open the player, play/pause and skip. |
 | When stopped | Keep playing by default. Play quietly reduces volume to 35% of its calculated level after a brief stop. Pause and resume fades out and pauses. |
 | Between tracks | Keep playing by default. After a brief transition, choose normal volume, quiet playback or pause until returning to a race. |
 | Song position | Seek in seconds after the current recording loads. |
 | Up next | Add to queue, Move up, Move down, Remove, or Clear queue. The queue plays before playlist continuation and holds up to 50 items. |
 | Like | Toggles whether a track appears in Liked songs. |
-| Play, Pause, Skip | Alt+P plays or pauses. Alt+N skips. Alt+Up and Alt+Down change maximum volume by five percentage points. Shortcuts do not intercept typing or another open dialog. |
+| Play, Pause, Skip | Alt+P plays or pauses. Alt+N skips. Alt+Up and Alt+Down change master volume by five percentage points. Shortcuts do not intercept typing or another open dialog. |
 
-The same song plays through a usual crash or restart, subject to your stopped and between-track policies. A full page reload requires starting playback again. Settings, likes and the queue are saved on this device. Files are hosted with Lab under CC BY 4.0. The library contains 33 tracks, including 8 vocal tracks. Open Spotify separately launches the external web player in another tab. Lab shortcuts and speed-based volume apply to Lab songs.
+The same song plays through a usual crash or restart, subject to your stopped and between-track policies. A full page reload requires starting playback again. Settings, likes and the queue are saved on this device. Files are hosted with Lab under CC BY 4.0. The library contains 33 tracks, including 8 vocal tracks. Open Spotify (new tab) launches the external web player in another tab. Lab shortcuts and speed-based volume apply to Lab songs.
 
 | File | Track and artist | Source |
 | --- | --- | --- |

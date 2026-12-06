@@ -1,10 +1,10 @@
 # Tracks, records and features
 
-Build 1.13.0
+Build 1.14.0
 
 ## Tracks and course tools
 
-- Play > Community tracks > Events contains the Kodub weekly track and Rolling Hills Racer. Availability of the weekly course follows the live or saved feed. The saved selection is dated. Events are playable with your own settings.
+- Play > Community tracks > Events contains the Kodub weekly track and Rolling Hills Racer. Availability of the weekly course follows the live or saved feed. The saved selection is dated. The two banners stack on narrow screens. Open Track opens the native preview. Events are playable with your own settings.
 - Play > Custom tracks > Extra Tracks is the community library. The current catalog contains 267 entries. Use search, filters, sorting, Surprise me, local likes or ratings, and import before playing. Public source metadata is synced from Ranked. No competitive account or event scoring is required.
 - Lab Runway: Desert Skyway is a 3,020 m circuit around 60 m above the desert. Try boosts & rings opens a separate demo and restores your prior setup afterward.
 - Lab track tools can create PolyTrackLab1 course packages from native tracks with physics, checkpoint sections, boost pads, gravity fields and bonus ring gates. Use editor view center places the field or object at the native editor target. Lab Import recognizes these packages. Native exports retain geometry and omit Lab rules. Dynamic course runs have separate records and cannot produce native replays.

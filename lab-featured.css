@@ -1,50 +1,136 @@
-
-/* Native Community events share one row with equal columns. */
+/* Native Community event previews retain their existing buttons and navigation. */
 #ui .track-selection-ui .lab-events-row {
   display: grid;
-  grid-template-columns: repeat(2,minmax(0,1fr));
-  gap: 12px;
-  align-items: stretch;
-  box-sizing: border-box;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
 }
 #ui .track-selection-ui .lab-events-row > .group-title { grid-column: 1 / -1; }
-#ui .track-selection-ui .lab-events-row > :is(.track-of-the-week,.lab-rolling-event,.track-of-the-week-loading,.track-of-the-week-no-track) {
-  width: 100%; min-width: 0; max-width: none; height: auto;
-  margin: 0; box-sizing: border-box; grid-row: 2;
+#ui .track-selection-ui .lab-events-row > :is(.track-of-the-week, .lab-rolling-event, .track-of-the-week-loading, .track-of-the-week-no-track) {
+  box-sizing: border-box;
+  width: 100% !important; /* The native layout sets an inline weekly width. */
+  min-width: 0;
+  max-width: none;
+  height: auto;
+  margin: 0;
+  position: relative;
 }
-#ui .track-selection-ui .lab-events-row > .lab-rolling-event { grid-column: 2; }
-#ui .track-selection-ui .lab-events-row > :is(.track-of-the-week,.track-of-the-week-loading,.track-of-the-week-no-track) { grid-column: 1; }
+#ui .track-selection-ui .lab-events-row > :is(.track-of-the-week, .track-of-the-week-loading, .track-of-the-week-no-track) {
+  grid-column: 1;
+  grid-row: 2;
+}
+#ui .track-selection-ui .lab-events-row > .lab-rolling-event { grid-column: 2; grid-row: 2; }
 #ui .track-selection-ui .lab-events-row > .track > .button {
-  width: 100%; min-width: 0; max-width: none; height: 100%; min-height: 180px;
-  margin: 0; position: relative; overflow: hidden;
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  align-items: stretch;
+  width: 100%;
+  min-width: 0;
+  max-width: none;
+  height: 100%;
+  min-height: 184px;
+  padding: 0;
+  margin: 0;
+  background: #182750;
+  text-align: left;
+  position: relative;
 }
-#ui .track-selection-ui .lab-events-row .lab-event-preview {
-  width: 100%; height: 112px; object-fit: contain; object-position: center; display: block;
+#ui .track-selection-ui .lab-events-row > .track > .button:focus-visible {
+  outline: 3px solid white;
+  outline-offset: 3px;
 }
-#ui .track-selection-ui .lab-events-row .track-of-the-week-info { max-width: 100%; overflow-wrap: anywhere; }
-#ui .track-selection-ui .lab-events-row .lab-rolling-event .track-of-the-week-info { position: static; padding: 6px 8px; }
-@media(max-width:550px) {
-  #ui .track-selection-ui .lab-events-row { gap: 6px; }
-  #ui .track-selection-ui .lab-events-row > .track > .button { min-height: 140px; }
-  #ui .track-selection-ui .lab-events-row .lab-event-preview { height: 72px; }
+#ui .track-selection-ui .lab-events-row .lab-event-art {
+  grid-area: 1 / 1;
+  display: grid;
+  place-items: center;
+  padding: 8px;
+  background: #101c3f;
+  color: #dce8ff;
+  font-size: 14px;
+  text-align: center;
+  overflow: hidden;
+}
+#ui .track-selection-ui .lab-events-row .lab-event-art img {
+  position: static;
+  width: 100%;
+  height: auto;
+  max-height: 166px;
+  object-fit: contain;
+  padding: 0;
+  margin: 0;
+}
+#ui .track-selection-ui .lab-events-row .lab-event-art img[hidden],
+#ui .track-selection-ui .lab-events-row .lab-event-art span[hidden] { display: none; }
+#ui .track-selection-ui .lab-events-row .lab-event-kicker {
+  color: #b9ddff;
+  font-size: 14px;
+}
+#ui .track-selection-ui .lab-events-row .track-of-the-week-info {
+  position: static;
+  grid-area: 1 / 2;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 5px;
+  padding: 14px 16px;
+  min-width: 0;
+  width: auto;
+  overflow-wrap: anywhere;
+  white-space: normal;
+  line-height: 1.2;
+  text-align: left;
+}
+#ui .track-selection-ui .lab-events-row .track-of-the-week-info > :is(.title, .author, .date-range, .time-remaining, .record, .personal-best) {
+  position: static;
+  margin: 0;
+  padding: 0;
+  width: auto;
+  white-space: normal;
+  text-align: left;
+}
+#ui .track-selection-ui .lab-events-row .track-of-the-week-info > .title { font-size: clamp(20px, 2vw, 28px); }
+#ui .track-selection-ui .lab-events-row .track-of-the-week-info > :is(.author, .date-range, .time-remaining, .record, .personal-best) { font-size: 14px; color: #e1eaff; }
+#ui .track-selection-ui .lab-events-row .track-of-the-week-info > .personal-best img { width: 14px; }
+#ui .track-selection-ui .lab-events-row .lab-event-action {
+  margin-top: auto;
+  border: 1px solid #b9ddff;
+  background: #2b4276;
+  color: white;
+  padding: 7px 10px;
+  font-size: 16px;
+}
+#ui .track-selection-ui .lab-events-row button:hover .lab-event-action,
+#ui .track-selection-ui .lab-events-row button:focus-visible .lab-event-action { background: #e5efff; color: #142144; }
+@media (max-width: 960px) {
+  #ui .track-selection-ui .lab-events-row { grid-template-columns: minmax(0, 1fr); }
+  #ui .track-selection-ui .lab-events-row > .lab-rolling-event { grid-column: 1; grid-row: 3; }
+}
+@media (max-width: 520px) {
+  #ui .track-selection-ui .lab-events-row > .track > .button {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+    min-height: 150px;
+  }
+  #ui .track-selection-ui .lab-events-row .track-of-the-week-info { padding: 9px; }
 }
 
-#ui .track-selection-ui .lab-events-row > .track > .button {
-  display: flex; flex-direction: column; align-items: stretch; justify-content: flex-start;
+#ui .track-selection-ui .lab-events-row .track-of-the-week-info > .lab-weekly-source {
+  position: static;
+  order: -1;
+  margin: 0;
+  padding: 0;
+  color: #dce8ff;
+  background: none;
+  font-size: 13px;
 }
-#ui .track-selection-ui .lab-events-row .track-of-the-week > .button > :is(.cover,.thumbnail,.thumbnail-background) {
-  box-sizing: border-box; width: 100%; height: clamp(84px,12vw,155px); padding: 0;
-}
-#ui .track-selection-ui .lab-events-row .track-of-the-week > .button > .thumbnail { object-fit: contain; }
-#ui .track-selection-ui .lab-events-row .track-of-the-week > .button > .track-of-the-week-info,
-#ui .track-selection-ui .lab-events-row .lab-rolling-event > .button > .track-of-the-week-info {
-  padding: 8px; text-align: center;
-}
-#ui .track-selection-ui .lab-events-row .track-of-the-week-info > .title {
-  font-size: clamp(18px,3vw,34px); white-space: normal;
-}
-#ui .track-selection-ui .lab-events-row .track-of-the-week-info > .time-remaining { margin-top: 4px; font-size: 18px; }
-#ui .track-selection-ui .lab-events-row .track-of-the-week-info > :is(.date-range,.author) { font-size: 15px; }
+#ui .track-selection-ui .lab-events-row .track-of-the-week-info > .lab-event-action { order: 1; }
 
-/* The native selector sets an inline weekly width for its original full row. */
-#ui .track-selection-ui .lab-events-row > .track-of-the-week { width: 100% !important; }
+/* The game scales its native menu to fit phones. Compensate within the banners. */
+@media (max-width: 520px) {
+  #ui .track-selection-ui .lab-events-row > .track > .button { min-height: 380px; }
+  #ui .track-selection-ui .lab-events-row .lab-event-art { font-size: 34px; }
+  #ui .track-selection-ui .lab-events-row .lab-event-art img { max-height: none; }
+  #ui .track-selection-ui .lab-events-row .track-of-the-week-info { gap: 10px; padding: 18px; }
+  #ui .track-selection-ui .lab-events-row .track-of-the-week-info > .title { font-size: 49px; }
+  #ui .track-selection-ui .lab-events-row .lab-event-kicker,
+  #ui .track-selection-ui .lab-events-row .track-of-the-week-info > :is(.author, .date-range, .time-remaining, .record, .personal-best, .lab-weekly-source) { font-size: 32px; }
+  #ui .track-selection-ui .lab-events-row .lab-event-action { font-size: 39px; padding: 12px 20px; }
+}

@@ -57,7 +57,7 @@
     if(home)lab.mountMusicButton?.(menu);
     if(menu){ensureExtra(menu);lab.ensureFeaturedTracks?.(menu);ensureRunway(menu);ensureRolling(menu);ensureRunwayDemo();}
     for(const weekly of ui.querySelectorAll('.track-of-the-week'))if(!weekly.querySelector('.lab-weekly-source')){
-      const source=document.createElement('span');source.className='lab-weekly-source';source.textContent=lab.weeklyStatus?.source==='live'?'Live Kodub selection':'Saved Kodub selection';weekly.append(source);
+      const source=document.createElement('span');source.className='lab-weekly-source';source.textContent=lab.weeklyStatus?.source==='live'?'Live Kodub selection':'Saved Kodub selection';(weekly.querySelector('.track-of-the-week-info')||weekly).append(source);
     }
     const race=!!ui.querySelector(':scope > .game-ui');
     const spectating=race&&(!!ui.querySelector(':scope > .game-ui img[src$="graph.svg"]')||[...ui.querySelectorAll(':scope > .game-ui button')].some(button=>button.textContent.trim()==='Graphs'));
