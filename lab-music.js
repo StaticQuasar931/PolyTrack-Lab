@@ -1,0 +1,423 @@
+(() => {
+  'use strict';
+  const lab = window.PolyTrackLab;
+  const songs = [
+    ['live-action', 'Live Action', '1000 Handz', '1000-handz/cc-by-free-to-use-gran-turismo-ep/live-action'],
+    ['nismo', 'Nismo', '1000 Handz', '1000-handz/cc-by-free-to-use-gran-turismo-ep/nismo'],
+    ['shine', 'Shine', 'Amarent', 'amarent/free-soft-pop/shine-2'],
+    ['dance-away', 'Dance Away', 'Amarent', 'amarent/free-soft-pop/dance-away-1'],
+    ['silent-grey', 'Silent Grey', 'Amarent', 'amarent/free-soft-pop/silent-grey'],
+    ['torque', 'Torque', '1000 Handz', '1000-handz/cc-by-free-to-use-gran-turismo-ep/torque'],
+    ['together', 'Together We Stand', '1000 Handz', '1000-handz/cc-by-free-to-use-gran-turismo-ep/together-we-stand-1'],
+    ['time', "Don't You Think It's Time?", 'Andy G. Cohen', 'Andy_G_Cohen/Through_The_Lens/Andy_G_Cohen_-_Dont_You_Think_Its_Time']
+  ].map(([id, title, artist, source]) => ({ id, title, artist, source: 'https://freemusicarchive.org/music/' + source + '/' }));
+  const library = new Map(songs.map(song => [song.id, song]));
+  const playlists = {
+    'All songs': songs.map(song => song.id),
+    'Race Mix': ['live-action', 'nismo', 'torque', 'together'],
+    'Vocal hits': ['shine', 'dance-away', 'silent-grey', 'time'],
+    'Night Drive': ['dance-away', 'shine', 'time'],
+    'Liked songs': []
+  };
+  const modes = { keep: 'Keep playing', quiet: 'Play quietly', pause: 'Pause and resume' };
+  const key = 'polytrack-lab:music-beta:v1';
+  let saved;
+  try { saved = JSON.parse(localStorage.getItem(key)); } catch {}
+  const max = value => Number.isFinite(value) ? Math.min(1, Math.max(0, value)) : 0.5;
+  const mode = (value, fallback) => Object.hasOwn(modes, value) ? value : fallback;
+  const ids = value => Array.isArray(value) ? value.filter(id => library.has(id)).slice(0, 50) : [];
+  const settings = {
+    volume: max(saved?.volume),
+    reactive: saved?.reactive === true,
+    intensity: Number.isFinite(saved?.intensity) ? max(saved.intensity) : 0.55,
+    mini: saved?.mini === true,
+    idle: mode(saved?.idle, 'keep'),
+    between: mode(saved?.between, 'keep'),
+    playlist: Object.hasOwn(playlists, saved?.playlist) ? saved.playlist : 'Race Mix',
+    liked: [...new Set(ids(saved?.liked))],
+    queue: ids(saved?.queue)
+  };
+  function save() {
+    try { localStorage.setItem(key, JSON.stringify(settings)); } catch {}
+  }
+
+  // One audio element survives native UI replacement, crashes and race resets.
+  const audio = new Audio();
+  audio.preload = 'none';
+  let context, gain, current, requested = false, ownsMusic = false, pending = false;
+  let speed = 0, speedAt = 0, stationarySince = performance.now(), betweenSince = null, policy = 'keep';
+  let level = 0, lastTick = performance.now(), error = '', generation = 0;
+  function setLevel(value) {
+    level = value;
+    if (gain) gain.gain.value = value;
+    else audio.volume = value;
+  }
+  setLevel(0);
+  lab.ownsMusic = () => ownsMusic;
+  lab.setMusicSpeed = kmh => {
+    speed = Number.isFinite(kmh) ? Math.abs(kmh) : 0;
+    speedAt = performance.now();
+  };
+
+  const ref = {};
+  const list = () => settings.playlist === 'Liked songs' ? settings.liked : playlists[settings.playlist];
+  async function play() {
+    if (pending || !requested) return;
+    const attempt = generation;
+    pending = true;
+    try {
+      if (!context && window.AudioContext) {
+        context = new AudioContext();
+        const source = context.createMediaElementSource(audio);
+        gain = context.createGain();
+        gain.gain.value = level;
+        source.connect(gain).connect(context.destination);
+        audio.volume = 1;
+      }
+      const resume = context?.state === 'suspended' ? context.resume() : null;
+      await Promise.all([audio.play(), resume]);
+      if (attempt === generation) error = '';
+    } catch (cause) {
+      if (attempt === generation && requested) {
+        error = cause.name === 'NotAllowedError' ? 'Press Play to allow music.' : 'This song could not play. Try Skip.';
+        requested = false;
+      }
+    } finally {
+      pending = false;
+      if (attempt !== generation && requested && policy !== 'pause') void play();
+      refreshTransport();
+    }
+  }
+  function start(id) {
+    if (!library.has(id)) return;
+    generation++;
+    current = id;
+    requested = ownsMusic = true;
+    error = '';
+    audio.src = 'audio/lab-music/' + id + '.mp3';
+    setLevel(0);
+    if (policy !== 'pause') void play();
+    render();
+  }
+  function next() {
+    const order = list();
+    const id = settings.queue.shift() ?? order[(order.indexOf(current) + 1) % order.length];
+    save();
+    if (id) start(id);
+    else {
+      requested = false;
+      audio.pause();
+      error = 'Choose a playlist or add a song to the queue.';
+      refreshTransport();
+    }
+  }
+  audio.addEventListener('ended', () => { if (requested) next(); });
+  audio.addEventListener('error', () => {
+    if (!ownsMusic) return;
+    requested = false;
+    error = 'This song could not load. Try Skip.';
+    refreshTransport();
+  });
+
+  function tick() {
+    const now = performance.now();
+    const dt = Math.min(0.25, (now - lastTick) / 1000);
+    lastTick = now;
+    if (!ownsMusic) return;
+    const scene = document.body?.dataset.labScene;
+    const inRace = scene === 'game' || scene === 'replay';
+    const kmh = inRace && now - speedAt < 600 ? speed : 0;
+    if (inRace) betweenSince = null;
+    else betweenSince ??= now;
+    if (!inRace || kmh >= 4) stationarySince = now;
+    // Quick retries get a grace period. A longer stop follows the selected mode.
+    const nextPolicy = inRace
+      ? (now - stationarySince > 2200 ? settings.idle : 'keep')
+      : (now - betweenSince > 1200 ? settings.between : 'keep');
+    if (nextPolicy !== policy) {
+      policy = nextPolicy;
+      refreshTransport();
+    }
+    const reactive = settings.reactive && inRace ? 1 - settings.intensity * (1 - Math.min(1, kmh / 240)) : 1;
+    const target = settings.volume * reactive * (policy === 'quiet' ? 0.35 : policy === 'pause' ? 0 : 1);
+    setLevel(Math.min(settings.volume, level + (target - level) * (1 - Math.exp(-dt / 0.5))));
+    if (policy === 'pause' && level < 0.004 && !audio.paused && !pending) audio.pause();
+    else if (policy !== 'pause' && requested && audio.paused && !audio.ended) void play();
+  }
+  setInterval(tick, 60);
+
+  function element(tag, text, className) {
+    const node = document.createElement(tag);
+    if (text) node.textContent = text;
+    if (className) node.className = className;
+    return node;
+  }
+  function button(label, action) {
+    const node = element('button', label, 'button');
+    node.type = 'button';
+    node.addEventListener('click', action);
+    return node;
+  }
+  function select(label, options, selected, change) {
+    const field = element('label', label);
+    const control = element('select');
+    for (const [value, text] of Object.entries(options)) {
+      const option = element('option', text);
+      option.value = value;
+      control.append(option);
+    }
+    control.value = selected;
+    control.addEventListener('change', () => { change(control.value); save(); });
+    field.append(control);
+    return field;
+  }
+  function refreshTransport() {
+    if (ref.mini) {
+      ref.mini.hidden = !settings.mini;
+      const name = library.get(current)?.title || 'Music player';
+      if (ref.miniTitle.textContent !== name) ref.miniTitle.textContent = name;
+      ref.miniTitle.setAttribute('aria-label', 'Open music player');
+      const action = requested ? 'Pause' : 'Play';
+      if (ref.miniPlay.textContent !== action) ref.miniPlay.textContent = action;
+    }
+    if (!ref.dialog) return;
+    ref.volume.value = String(Math.round(settings.volume * 100));
+    ref.percent.textContent = ref.volume.value + '%';
+    const song = library.get(current);
+    const nowPlaying = song ? song.title + ' · ' + song.artist : 'Choose a song or press Play.';
+    const action = requested ? 'Pause' : 'Play';
+    const status = error || (requested && policy === 'pause' ? 'Auto-paused · resumes when this mode allows it.' : '');
+    if (ref.now.textContent !== nowPlaying) ref.now.textContent = nowPlaying;
+    if (ref.play.textContent !== action) ref.play.textContent = action;
+    if (ref.status.textContent !== status) ref.status.textContent = status;
+  }
+  function render() {
+    refreshTransport();
+    if (!ref.dialog?.open) return;
+    const focused = document.activeElement?.dataset.musicAction;
+    ref.list.replaceChildren();
+    for (const id of list()) {
+      const song = library.get(id);
+      const row = element('li', '', 'lab-music-row');
+      const label = element('span', song.title + ' · ' + song.artist);
+      const play = button('Play', () => start(id));
+      play.setAttribute('aria-label', 'Play ' + song.title);
+      const liked = settings.liked.includes(id);
+      const like = button(liked ? 'Liked' : 'Like', () => {
+        settings.liked = liked ? settings.liked.filter(value => value !== id) : [...settings.liked, id];
+        save();
+        render();
+      });
+      like.setAttribute('aria-pressed', String(liked));
+      like.setAttribute('aria-label', (liked ? 'Unlike ' : 'Like ') + song.title);
+      const queue = button('Add to queue', () => {
+        if (settings.queue.length < 50) settings.queue.push(id);
+        save();
+        render();
+      });
+      queue.setAttribute('aria-label', 'Add ' + song.title + ' to queue');
+      queue.disabled = settings.queue.length >= 50;
+      for (const [name, control] of Object.entries({ play, like, queue })) control.dataset.musicAction = name + '-' + id;
+      row.append(label, play, like, queue);
+      ref.list.append(row);
+    }
+    if (!ref.list.children.length) ref.list.append(element('li', 'Like songs to see them here.'));
+    ref.queue.replaceChildren();
+    for (const [index, id] of settings.queue.entries()) {
+      const row = element('li', '', 'lab-music-row');
+      const remove = button('Remove', () => { settings.queue.splice(index, 1); save(); render(); });
+      remove.dataset.musicAction = 'remove-' + index;
+      remove.setAttribute('aria-label', 'Remove ' + library.get(id).title + ' from queue');
+      const move = (shift, label) => {
+        const target = index + shift;
+        const control = button(label, () => {
+          [settings.queue[index],settings.queue[target]] = [settings.queue[target],settings.queue[index]];
+          save();
+          render();
+          ref.queue.children[target]?.querySelector(shift < 0 ? '.lab-queue-up' : '.lab-queue-down')?.focus();
+        });
+        control.classList.add(shift < 0 ? 'lab-queue-up' : 'lab-queue-down');
+        control.disabled = target < 0 || target >= settings.queue.length;
+        control.setAttribute('aria-label', label + ' ' + library.get(id).title + ' in queue');
+        return control;
+      };
+      row.append(element('span', library.get(id).title), move(-1,'Move up'), move(1,'Move down'), remove);
+      ref.queue.append(row);
+    }
+    if (!ref.queue.children.length) ref.queue.append(element('li', 'Queue is empty.'));
+    ref.clear.disabled = !settings.queue.length;
+    if (focused) {
+      const replacement = [...ref.dialog.querySelectorAll('[data-music-action]')].find(node => node.dataset.musicAction === focused);
+      (replacement && !replacement.disabled ? replacement : ref.play).focus();
+    }
+  }
+  function togglePlayback() {
+    if (requested) {
+      requested = false;
+      audio.pause();
+    } else if (!current || audio.error || audio.ended) next();
+    else {
+      requested = ownsMusic = true;
+      if (policy !== 'pause') void play();
+    }
+    refreshTransport();
+  }
+  function adjustVolume(delta) {
+    settings.volume = max(Math.round((settings.volume + delta) * 100) / 100);
+    setLevel(Math.min(level, settings.volume));
+    save();
+    refreshTransport();
+  }
+  function mountMini() {
+    if (ref.mini) return;
+    const mini = element('aside', '', 'lab-music-mini');
+    mini.setAttribute('aria-label', 'Music mini player');
+    ref.mini = mini;
+    ref.miniTitle = button('Music player', () => lab.openMusicPlayer());
+    ref.miniPlay = button('Play', togglePlayback);
+    mini.append(ref.miniTitle, ref.miniPlay, button('Skip', next));
+    document.querySelector('.lab-track-tools')?.append(mini);
+  }
+  function mount() {
+    const dialog = element('dialog', '', 'lab-music-dialog');
+    dialog.setAttribute('aria-label', 'Music player');
+    const header = element('header');
+    header.append(element('h2', 'Music player · Beta'), button('Close', () => dialog.close()));
+    ref.dialog = dialog;
+    ref.now = element('p');
+    ref.now.setAttribute('aria-live', 'polite');
+    ref.status = element('p', '', 'lab-music-status');
+    ref.status.setAttribute('role', 'status');
+    ref.play = button('Play', togglePlayback);
+    const transport = element('div', '', 'lab-music-actions');
+    transport.append(ref.play, button('Skip', next), button('Original music', () => {
+      requested = ownsMusic = false;
+      generation++;
+      audio.pause();
+      error = '';
+      refreshTransport();
+    }));
+    const volume = element('label', 'Maximum volume ');
+    const range = element('input');
+    range.type = 'range';
+    range.min = '0';
+    range.max = '100';
+    range.value = String(Math.round(settings.volume * 100));
+    const percent = element('output', range.value + '%');
+    range.addEventListener('input', () => {
+      settings.volume = max(Number(range.value) / 100);
+      percent.textContent = range.value + '%';
+      setLevel(Math.min(level, settings.volume));
+      save();
+    });
+    ref.volume = range;
+    ref.percent = percent;
+    volume.append(range, percent);
+    const position = element('label', 'Song position ');
+    const seek = element('input');
+    seek.type = 'range';
+    seek.min = '0';
+    seek.max = '0';
+    seek.disabled = true;
+    seek.setAttribute('aria-label', 'Song position');
+    const elapsed = element('output', '0:00');
+    const format = seconds => Math.floor(seconds / 60) + ':' + String(Math.floor(seconds % 60)).padStart(2,'0');
+    function updatePosition() {
+      seek.disabled = !Number.isFinite(audio.duration);
+      seek.max = seek.disabled ? '0' : String(Math.floor(audio.duration));
+      if (document.activeElement !== seek) seek.value = String(Math.floor(audio.currentTime));
+      elapsed.textContent = format(audio.currentTime) + (seek.disabled ? '' : ' / ' + format(audio.duration));
+    }
+    for (const event of ['timeupdate','durationchange','emptied']) audio.addEventListener(event, updatePosition);
+    seek.addEventListener('input', () => { if (!seek.disabled) audio.currentTime = Number(seek.value); });
+    position.append(seek,elapsed);
+    const intensity = element('label', 'Speed effect strength ');
+    const amount = element('input');
+    amount.type = 'range';
+    amount.min = '0';
+    amount.max = '100';
+    amount.value = String(Math.round(settings.intensity * 100));
+    amount.disabled = !settings.reactive;
+    const strength = element('output', amount.value + '%');
+    amount.addEventListener('input', () => { settings.intensity = max(Number(amount.value)/100); strength.textContent = amount.value+'%'; save(); });
+    intensity.append(amount,strength);
+    const mini = element('label', 'Show in-race mini player ');
+    const miniCheck = element('input');
+    miniCheck.type = 'checkbox';
+    miniCheck.checked = settings.mini;
+    miniCheck.addEventListener('change', () => { settings.mini = miniCheck.checked; save(); refreshTransport(); });
+    mini.append(miniCheck);
+    const reactive = element('label', 'Volume follows speed ', 'lab-music-reactive');
+    const check = element('input');
+    check.type = 'checkbox';
+    check.checked = settings.reactive;
+    check.addEventListener('change', () => { settings.reactive = check.checked; amount.disabled = !check.checked; save(); });
+    reactive.append(check);
+    const options = element('div', '', 'lab-music-settings');
+    options.append(volume, reactive, intensity, mini,
+      select('When stopped', modes, settings.idle, value => { settings.idle = value; }),
+      select('Between tracks', modes, settings.between, value => { settings.between = value; }));
+    ref.list = element('ul', '', 'lab-music-list');
+    const picker = select('Playlist', Object.fromEntries(Object.keys(playlists).map(name => [name, name])), settings.playlist, value => {
+      settings.playlist = value;
+      render();
+    });
+    ref.queue = element('ol', '', 'lab-music-list');
+    ref.clear = button('Clear queue', () => { settings.queue = []; save(); render(); });
+    const queue = element('details');
+    queue.append(element('summary', 'Up next'), ref.queue, ref.clear);
+    const credits = element('details');
+    credits.append(element('summary', 'Music credits'));
+    for (const song of songs) {
+      const line = element('p');
+      const source = element('a', song.title + ' · ' + song.artist);
+      source.href = song.source;
+      const license = element('a', 'CC BY 4.0');
+      license.href = 'https://creativecommons.org/licenses/by/4.0/';
+      for (const link of [source, license]) { link.target = '_blank'; link.rel = 'noopener noreferrer'; }
+      line.append(source, ' · ', license);
+      credits.append(line);
+    }
+    const libraryPanel = element('section', '', 'lab-music-library');
+    libraryPanel.append(picker, button('Play playlist', () => {
+      if (list().length) start(list()[0]);
+      else { error = 'Like a song to start this playlist.'; refreshTransport(); }
+    }), ref.list);
+    const preferences = element('details');
+    preferences.append(element('summary', 'Playback settings'), options,
+      element('p', 'Alt+M opens the player. Alt+P plays or pauses. Alt+N skips. Alt+↑ / Alt+↓ changes volume.'));
+    dialog.append(header, ref.now, transport, position, ref.status, libraryPanel, queue, preferences, credits);
+    document.body.append(dialog);
+    window.addEventListener('keydown', event => {
+      if (event.key !== 'Escape' || !dialog.open) return;
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      dialog.close();
+    }, true);
+  }
+  lab.openMusicPlayer = () => {
+    if (!ref.dialog) mount();
+    if (!ref.dialog.open) ref.dialog.showModal();
+    render();
+  };
+  document.addEventListener('DOMContentLoaded', () => { mountMini(); refreshTransport(); });
+  window.addEventListener('keydown', event => {
+    if (!event.altKey || event.ctrlKey || event.metaKey || event.target?.closest?.('input,textarea,select,[contenteditable]')) return;
+    const open = document.querySelector('dialog[open]');
+    if (open && open !== ref.dialog) return;
+    const actions = { KeyM: () => lab.openMusicPlayer(), KeyP: togglePlayback, KeyN: next,
+      ArrowUp: () => adjustVolume(0.05), ArrowDown: () => adjustVolume(-0.05) };
+    const action = actions[event.code];
+    if (!action) return;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    if (!event.repeat || event.code.startsWith('Arrow')) action();
+  }, true);
+  lab.mountMusicButton = menu => {
+    const original = menu.querySelector('button img[src$="music_on.svg"],button img[src$="music_off.svg"]')?.closest('button');
+    if (!original || original.parentElement.querySelector('.lab-music-open')) return;
+    const entry = button('Music player', lab.openMusicPlayer);
+    entry.classList.add('lab-music-open');
+    original.after(entry);
+  };
+})();

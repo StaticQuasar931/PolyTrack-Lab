@@ -2,7 +2,7 @@
 (() => {
   'use strict';
   const lab=window.PolyTrackLab,ui=document.getElementById('ui');
-  lab.onPanelOpen=()=>{lab.setPracticePanelOpen?.(true);window.dispatchEvent(new Event('blur'));};
+  lab.onPanelOpen=()=>{lab.setPracticePanelOpen?.(true);heldMovement.clear();};
   lab.onPanelClose=()=>lab.setPracticePanelOpen?.(false);
   let queued=false,homeButtonSpawned=false,trackStarting=false,bindingSignature='',runLabel='';
   lab.markTrackStarting=()=>{trackStarting=true;};
@@ -54,6 +54,7 @@
     if(!ui.querySelector('.settings-menu-ui,.setting')){const signature=JSON.stringify(lab.getNativeReservedBindingCodes?.()||[]);if(signature!==bindingSignature){bindingSignature=signature;try{lab.reconcileBindings?.();}catch(error){lab.bindingNotice=error.message;}}}
     const menu=ui.querySelector(':scope > .menu-ui');
     const home=menu?ensureHome(menu):false;
+    if(home)lab.mountMusicButton?.(menu);
     if(menu){ensureExtra(menu);lab.ensureFeaturedTracks?.(menu);ensureRunway(menu);ensureRolling(menu);ensureRunwayDemo();}
     for(const weekly of ui.querySelectorAll('.track-of-the-week'))if(!weekly.querySelector('.lab-weekly-source')){
       const source=document.createElement('span');source.className='lab-weekly-source';source.textContent=lab.weeklyStatus?.source==='live'?'Live Kodub selection':'Saved Kodub selection';weekly.append(source);
@@ -63,7 +64,7 @@
     const scene=home?'home':menu?'browse':spectating?'replay':race?'game':'other';
     const previousScene=document.body.dataset.labScene;
     if(document.body.dataset.labScene!==scene)document.body.dataset.labScene=scene;
-    if(previousScene==='game'&&scene!=='game')heldMovement.clear();
+    if(previousScene==='game'&&scene!=='game'){heldMovement.clear();const tools=document.querySelector('.lab-tools-menu');if(tools)tools.open=false;lab.setPracticePanelOpen?.(!!document.querySelector('.ptlab-dialog[open],.lab-wheel-dialog[open]'));}
     if(scene==='game'){trackStarting=false;if(previousScene!=='game'&&heldMovement.size)requestAnimationFrame(()=>{for(const [code,key] of heldMovement)document.dispatchEvent(new KeyboardEvent('keydown',{code,key,bubbles:true}));});}
     for(const watermark of ui.querySelectorAll('#static-more-games-watermark')){
       watermark.setAttribute('aria-label','More unblocked games by Static');
@@ -79,7 +80,7 @@
     }
     for(const note of ui.querySelectorAll('.track-info-ui .no-opponents'))text(note,lab.replayEnabled?.()===false?'Times and setups save locally. Extra control runs do not have replay playback.':'Click a saved time for its physics and replay actions.');
     const hint=document.getElementById('lab-mechanics-hint');
-    if(hint){const config=lab.getSettings();const keys=[];if(!race)runLabel='';if(race&&!runLabel){const custom=lab.fields.some(field=>config[field.key]!==field.default),identity=lab.getSetupIdentity(config);runLabel=(lab.getPracticeState?.().enabled?"TAS Practice":custom?"Custom Physics":"Original Physics")+(custom?" · "+identity.name:"")+(lab.getActiveCourse?.()?" · Course rules":"")+(lab.getWheelState?.().enabled?' · Wheel '+(lab.getWheelState().mode==='modified'?'Modified':'Original'):'');}for(const [action,label] of [['boost','Boost'],['handbrake','Slide'],['jump','Jump']])if(config[action]>0)keys.push((lab.isMechanicBindingEnabled?.(action)===false?'Choose a free key':lab.getBindingLabel(action))+' '+label);if(config.airJumps>0)keys.push(config.airJumps+" air jump"+(config.airJumps===1?"":"s"));text(hint,spectating?'Watching replay · Your physics setup is kept.':[runLabel,...keys].filter(Boolean).join(' · '));hint.hidden=!race;}
+    if(hint){const config=lab.getSettings();const keys=[];if(!race)runLabel='';if(race&&!runLabel){const custom=lab.fields.some(field=>config[field.key]!==field.default),identity=lab.getSetupIdentity(config);runLabel=(lab.getPracticeState?.().enabled?"TAS Practice":custom?"Custom Physics":"Original Physics")+(custom?" · "+identity.name:"")+(lab.getActiveCourse?.()?" · Course rules":"")+(lab.getWheelState?.().enabled?' · Wheel '+(lab.getWheelState().mode==='modified'?'Modified':'Original'):'');}for(const [action,label] of [['boost','Boost'],['handbrake','Slide'],['jump','Jump']])if(config[action]>0)keys.push((lab.isMechanicBindingEnabled?.(action)===false?'Choose a free key':lab.getBindingLabel(action))+' '+label);if(config.airJumps>0)keys.push(config.airJumps+" air jump"+(config.airJumps===1?"":"s"));text(hint,spectating?'Watching replay · Your physics setup is kept.':[runLabel,...keys].filter(Boolean).join(' · '));hint.hidden=true;const toggle=document.querySelector('.lab-tools-menu > summary');if(toggle){const label=race?(spectating?'Replay':runLabel):'Lab Tools';text(toggle,label+' ▾');toggle.setAttribute('aria-label','Lab Tools'+(race?' · '+label:''));toggle.title=hint.textContent;}}
   }
   function ensureRolling(menu){const wrapper=menu.querySelector('.track-selection-ui .tracks-container.no-group-containers > .wrapper');if(!wrapper)return;const entry={trackId:'fb769ac2ea77e8f19a21a9dd3071742f2342bd49c41e4748d7e8c7903d4f0778',trackPath:'lab-tracks/rolling-hills-racer.track'};if(lab.isExtraTrackSaved(entry)){wrapper.querySelector('.lab-rolling-entry')?.remove();return;}if(wrapper.querySelector('.lab-rolling-entry'))return;const card=document.createElement('div');card.className='track lab-rolling-entry';const button=document.createElement('button');button.className='button';button.type='button';const title=document.createElement('div');title.className='track-title';const name=document.createElement('p');name.textContent='Rolling Hills Racer';title.append(name);const image=document.createElement('img');image.className='thumbnail';image.src='lab-tracks/rolling-hills-racer.png';image.alt='';const note=document.createElement('div');note.className='record';note.textContent='Histioth x StaticQuasar931';button.append(title,image,note);card.append(button);wrapper.append(card);button.addEventListener('click',async()=>{button.disabled=true;try{const parsed=await lab.saveTrainingTrack(entry);await new Promise(requestAnimationFrame);const native=[...wrapper.querySelectorAll('.track:not(.lab-rolling-entry) .track-title p')].find(node=>node.textContent==='Rolling Hills Racer');if(native)native.closest('button').click();else lab.playTrackCode((await fetch(entry.trackPath).then(r=>r.text())).trim(),entry.trackId);}catch(error){note.textContent=error.message;button.disabled=false;}});}
   function ensureRunway(menu){
@@ -115,6 +116,7 @@
   const replayError=document.createElement('div');replayError.className='lab-replay-error';replayError.setAttribute('role','status');replayError.hidden=true;document.body.append(replayError);
   window.addEventListener('polytrack-lab-replay-error',event=>{replayError.textContent='Ghost unavailable: '+(event.detail?.message||'The recording could not load.')+' Your setup was kept.';replayError.hidden=false;});
   new MutationObserver(()=>{if(!queued){queued=true;requestAnimationFrame(update);}}).observe(ui,{childList:true,subtree:true,attributes:true,attributeFilter:['class','disabled']});
+  window.addEventListener('polytrack-lab-physics-applied',()=>{runLabel='';update();});
   update();
   document.addEventListener('keydown',event=>{
     if(!['Space','Enter','NumpadEnter'].includes(event.code)||event.repeat||event.ctrlKey||event.altKey||event.metaKey)return;

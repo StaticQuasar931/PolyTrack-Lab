@@ -26,10 +26,12 @@ jobs:
         timeout-minutes: 5
         continue-on-error: true
         run: node scripts/sync-extra-tracks.mjs
+      - name: Refresh reference for the synced catalog
+        run: npm run docs:build
       - name: Commit the capture
         shell: bash
         run: |
-          git add -- weekly/current.json weekly/assets extra-tracks/catalog.json extra-tracks/track-data extra-tracks/challenges extra-tracks/thumbnails extra-tracks/sync-status.json
+          git add -- weekly/current.json weekly/assets extra-tracks/catalog.json extra-tracks/track-data extra-tracks/challenges extra-tracks/thumbnails extra-tracks/sync-status.json reference llms.txt
           if git diff --cached --quiet; then
             exit 0
           fi

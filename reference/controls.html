@@ -1,0 +1,89 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Controls and shortcuts | PolyTrack Lab</title><style>body{font:17px/1.6 system-ui;background:#141f3f;color:#f3f6ff;max-width:75rem;margin:auto;padding:1.5rem}a{color:#a9defe}.table{overflow:auto}table{border-collapse:collapse}td,th{padding:.45rem;border:1px solid #64769b;text-align:left}th{background:#223465}</style><nav><a href="index.html">Lab reference</a> · <a href="controls.md">Markdown</a></nav><main><h1>Controls and shortcuts</h1>
+<p>Build 1.12.0</p>
+<h2>Driving and menus</h2>
+<ul>
+<li>Arrow Up or W accelerates. Arrow Down or S brakes or reverses. Arrow Left/Right or A/D steer with the native keyboard defaults.</li>
+<li>R or Enter resets to checkpoint. T or Backspace restarts. Escape backs out or closes Lab dialogs.</li>
+<li>Enter or Space starts from a track preview when focus is outside input controls. Enter or Space on a focused ghost row toggles it instead.</li>
+<li>Open Settings to inspect or change native bindings for your device. Lab settings appears first and contains Music player and Lab controls.</li>
+<li>Boost = B, Slide = N, Jump = J by default. Rebind these in Lab controls. Each ability requires its own physics setting enabled. Holding boost applies extra acceleration. Air Jump needs a fresh jump press and can recharge on stable landing.</li>
+</ul>
+<h2>Kodub Top 100 track preview</h2>
+<ul>
+<li>Release 1–9 to toggle the matching rank. 0 toggles rank 10. Number pad digits work too.</li>
+<li>Hold two digits together, such as 5 and 8, to add every available ghost from rank 5 through rank 8 inclusive.</li>
+<li>= runs Add 10. An empty selection picks the top ten available ghosts and repeating adds the next ten. Select available adds every playable recording. Clear empties the selection.</li>
+<li>Use the native Play button to race selected ghosts or Watch to view them. Right-click an individual row for replay actions.</li>
+</ul>
+<h2>TAS practice</h2>
+<p>Lab Tools &gt; TAS practice works on a normal run. Enable and restart. Simulation speed choices are 0.25×, 0.5×, 1× (default), 2×, 4×. Pause and step +1, +10 or +100 native ticks. Each tick stays 1 ms. Held throttle, brake, left and right can be set in the panel and released together. TAS times save separately. Rewind and native TAS replay export are unavailable.</p>
+<h2>Racing wheel</h2>
+<p>Racing wheel is available on home, Lab settings and Lab Tools. With a Logitech PRO in PC mode, calibrate steering and pedals, then release both pedals to arm. Original uses stock physics and digital pedals. Modified uses proportional throttle and brake with Lab tuning. Steering modes are On/off, Assisted and Proportional. Steering strength is 25–100%, and travel controls analog response. The setup and bindings save locally per device.</p>
+<p>Default Logitech PRO mapping: A selects or plays, B goes back, X resets to checkpoint, Y restarts, Menu pauses, D-pad navigates, RT boosts, LT slides, and the right shift paddle jumps. In menus, X and Y move to previous and next choices. Automatic buttons can be rebound. Read-only Logitech USB detection can help if the browser gamepad source is unavailable. Clutch, gears and force feedback are outside this integration.</p>
+<h2>Native Settings</h2>
+<p>These settings govern the native game. The Music player’s Maximum volume is separate from the native Music volume slider.</p>
+<div class="table"><table><thead><tr><th>Setting</th><th>Default</th><th>Choices or range</th></tr></thead><tbody>
+<tr><td>Units</td><td>Metric</td><td>Metric / Imperial</td></tr>
+<tr><td>Reset hint</td><td>Enabled</td><td>Disabled / Enabled</td></tr>
+<tr><td>Ghost car</td><td>Enabled</td><td>Disabled / Enabled</td></tr>
+<tr><td>Default camera</td><td>Default</td><td>Default / Cockpit</td></tr>
+<tr><td>Cockpit camera mode</td><td>Toggle</td><td>Hold / Toggle</td></tr>
+<tr><td>Checkpoints</td><td>Bottom</td><td>Off / Bottom / Top</td></tr>
+<tr><td>Timer</td><td>Bottom</td><td>Off / Bottom / Top</td></tr>
+<tr><td>Speedometer</td><td>Bottom</td><td>Off / Bottom / Top</td></tr>
+<tr><td>Language</td><td>English (US) baseline</td><td>Available languages, with browser language detection</td></tr>
+<tr><td>Shadows</td><td>Low</td><td>Off / Minimal / Low / Medium / High / Ultra</td></tr>
+<tr><td>Clouds</td><td>On</td><td>Off / On</td></tr>
+<tr><td>Particles</td><td>On</td><td>Off / On</td></tr>
+<tr><td>Skidmarks</td><td>On</td><td>Off / On</td></tr>
+<tr><td>Fog</td><td>On</td><td>Off / On</td></tr>
+<tr><td>Render scale</td><td>100%</td><td>10% / 25% / 50% / 75% / 100%</td></tr>
+<tr><td>Screen Pixel Density</td><td>Auto</td><td>Fixed / Auto</td></tr>
+<tr><td>Anti-aliasing (requires restart)</td><td>On</td><td>Off / On</td></tr>
+<tr><td>Master volume</td><td>100%</td><td>0–100%</td></tr>
+<tr><td>Sound effect volume</td><td>100%</td><td>0–100%</td></tr>
+<tr><td>Music volume</td><td>100%</td><td>0–100%</td></tr>
+<tr><td>Checkpoint volume</td><td>100%</td><td>0–100%</td></tr>
+<tr><td>Ghost car sounds</td><td>On</td><td>Off / On</td></tr>
+<tr><td>Vibration</td><td>Off</td><td>Off / On</td></tr>
+<tr><td>Steering control side</td><td>Right</td><td>Left / Right</td></tr>
+</tbody></table></div>
+<h2>Native keyboard bindings</h2>
+<div class="table"><table><thead><tr><th>Action</th><th>Default keys</th><th>Context</th></tr></thead><tbody>
+<tr><td>Accelerate</td><td>W / Arrow Up</td><td>Driving</td></tr>
+<tr><td>Turn right</td><td>D / Arrow Right</td><td>Driving</td></tr>
+<tr><td>Brake</td><td>S / Arrow Down</td><td>Driving</td></tr>
+<tr><td>Turn left</td><td>A / Arrow Left</td><td>Driving</td></tr>
+<tr><td>Checkpoint reset</td><td>R / Enter</td><td>Driving</td></tr>
+<tr><td>Start reset</td><td>T / Backspace</td><td>Driving</td></tr>
+<tr><td>Cockpit camera</td><td>C / M</td><td>Driving</td></tr>
+<tr><td>Hide UI</td><td>H</td><td>Driving</td></tr>
+<tr><td>Pause</td><td>P / Space</td><td>Driving</td></tr>
+<tr><td>Rotate part</td><td>R / Space</td><td>Editor</td></tr>
+<tr><td>Height modifier</td><td>ShiftLeft / ShiftRight</td><td>Editor</td></tr>
+<tr><td>Delete part</td><td>Delete / X</td><td>Editor</td></tr>
+<tr><td>Move forwards</td><td>W / Arrow Up</td><td>Editor</td></tr>
+<tr><td>Move right</td><td>D / Arrow Right</td><td>Editor</td></tr>
+<tr><td>Move backwards</td><td>S / Arrow Down</td><td>Editor</td></tr>
+<tr><td>Move left</td><td>A / Arrow Left</td><td>Editor</td></tr>
+<tr><td>Rotate view up</td><td>Y</td><td>Editor</td></tr>
+<tr><td>Rotate view down</td><td>H</td><td>Editor</td></tr>
+<tr><td>Rotate view left</td><td>Q</td><td>Editor</td></tr>
+<tr><td>Rotate view right</td><td>E</td><td>Editor</td></tr>
+<tr><td>Move down</td><td>Z</td><td>Editor</td></tr>
+<tr><td>Move up</td><td>C</td><td>Editor</td></tr>
+<tr><td>Test track</td><td>T</td><td>Editor</td></tr>
+<tr><td>Pick part</td><td>G</td><td>Editor</td></tr>
+<tr><td>Toggle FPS counter</td><td>Equal</td><td>Game and menus</td></tr>
+<tr><td>Toggle spectator camera</td><td>Slash</td><td>Replay</td></tr>
+<tr><td>Move forwards</td><td>W / Arrow Up</td><td>Replay</td></tr>
+<tr><td>Move right</td><td>D / Arrow Right</td><td>Replay</td></tr>
+<tr><td>Move backwards</td><td>S / Arrow Down</td><td>Replay</td></tr>
+<tr><td>Move left</td><td>A / Arrow Left</td><td>Replay</td></tr>
+<tr><td>Move up</td><td>Z</td><td>Replay</td></tr>
+<tr><td>Move down</td><td>C</td><td>Replay</td></tr>
+<tr><td>Speed modifier</td><td>ShiftLeft / ShiftRight</td><td>Replay</td></tr>
+<tr><td>Step forward</td><td>Period</td><td>Track preview</td></tr>
+<tr><td>Step back</td><td>Comma</td><td>Track preview</td></tr>
+</tbody></table></div>
+<p>See <a href="music.html">Music player</a> for audio hotkeys.</p></main></html>

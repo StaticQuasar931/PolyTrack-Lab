@@ -27,6 +27,43 @@
   if (!ui) return;
   const make = (tag, className, text) => { const node = document.createElement(tag); if (className) node.className = className; if (text !== undefined) node.textContent = text; return node; };
   const states = new WeakMap();
+  const heldRanks = new Set();
+  let rangeUsed = false;
+  const rankFor = code => /^(Digit|Numpad)[0-9]$/.test(code) ? Number(code.at(-1)) || 10 : null;
+  function activeShortcuts(event) {
+    if (event.ctrlKey || event.altKey || event.metaKey || event.target?.closest?.('input,textarea,select,[contenteditable]')) return;
+    if (document.querySelector('dialog[open]')) return;
+    const board = ui.querySelector('.track-info-ui .leaderboard-ui');
+    const state = states.get(board);
+    if (state?.active === 'snapshot' && state.selectionTools?.isConnected && state.selectionTools.getClientRects().length) return state;
+  }
+  window.addEventListener('keydown', event => {
+    const state = activeShortcuts(event);
+    const rank = rankFor(event.code);
+    if (!state || (rank === null && event.code !== 'Equal')) return;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    if (event.repeat) return;
+    if (event.code === 'Equal') { void state.selectGhosts('add'); return; }
+    if (!heldRanks.size) rangeUsed = false;
+    heldRanks.add(rank);
+    if (heldRanks.size > 1) {
+      rangeUsed = true;
+      const lo = Math.min(...heldRanks), hi = Math.max(...heldRanks);
+      void state.selectGhosts('range', Array.from({length:hi-lo+1}, (_,index) => lo+index));
+    }
+  },true);
+  window.addEventListener('keyup', event => {
+    const rank = rankFor(event.code);
+    if (!heldRanks.delete(rank)) return;
+    const state = activeShortcuts(event);
+    if (!state) return;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    if (!rangeUsed) void state.selectGhosts('toggle',[rank]);
+  },true);
+  window.addEventListener('blur', () => heldRanks.clear());
+
   const carPreviews=new Map();
   async function carPreview(input){
     const style=typeof input==='string'?input:input?.style,values=input?.values||lab.getDefaults();
@@ -80,7 +117,7 @@
       const nativeWatch=ui.querySelector('.track-info-ui .side-panel > .button.watch');
       if(nativeWatch){nativeWatch.dataset.labPublicSelection=String(state.active==='snapshot'&&selectedPublic.size>0);nativeWatch.disabled=!(state.active==='snapshot'&&selectedPublic.size)&&!(lab.getPersonalBest?.(state.trackId)>0&&lab.replayEnabled?.()!==false);}
       if(state.active==='snapshot'&&selectedPublic.size){note.classList.remove('no-opponents');note.textContent=`${selectedPublic.size} Original ghost${selectedPublic.size===1?'':'s'} · You: ${lab.getSetupIdentity().label}. Play to race; Watch to spectate.`;}
-      else {note.classList.add('no-opponents');note.textContent=state.active==='snapshot'?'Select public ghosts on the left, then Race selected.':'Click a saved time for its physics and replay actions.';}
+      else {note.classList.add('no-opponents');note.textContent=state.active==='snapshot'?'Select ghosts on the left, then choose Play or Watch.':'Click a saved time for its physics and replay actions.';}
     }
     const state = { trackId: null, snapshot: null, error: null, token: 0, active: 'local', load: null, render: null, refreshComparison: null };
     function select(source) {
@@ -152,16 +189,70 @@
       const message = make('p', 'lab-board-comparison', compare.text); message.dataset.comparison = compare.kind; note.append(message); panel.append(note);
       if (!snapshot.entries.length) { panel.append(make('p', 'lab-board-empty', 'Kodub reported no public results for this track when this capture was made.')); return; }
       const tools=make('div','lab-ghost-tools'),selectionNote=make('span','','0 selected');selectionNote.setAttribute('role','status');
-      const watch=make('button','button','Watch selected'),race=make('button','button','Race selected'),clear=make('button','button','Clear');
-      for(const button of [watch,race,clear])button.type='button';
-      const normal=make('button','button','Use normal limit (10)');normal.type='button';normal.addEventListener('click',()=>{lab.disableGhostParty?.(state.trackId);for(const rank of [...selectedPublic.keys()].slice(10))selectedPublic.delete(rank);render();});
-      const refreshSelection=()=>{normal.hidden=(lab.getGhostLimit?.(state.trackId)||10)===10;selectionNote.textContent=selectedPublic.size+((lab.getGhostLimit?.(state.trackId)||10)===10?' / 10':'')+' selected'+((lab.getGhostLimit?.(state.trackId)||10)>10?' · Ghost Party':'');for(const button of [watch,race,clear])button.disabled=!selectedPublic.size;updateOpponentSummary();};
-      let launching=false;
-      for(const [button,mode] of [[watch,'watch'],[race,'race']])button.addEventListener('click',async()=>{if(launching)return;launching=true;watch.disabled=race.disabled=true;try{await lab.playPublicSelection(state.trackId,[...selectedPublic.values()],mode);}catch(error){selectionNote.textContent=error.message;}finally{launching=false;watch.disabled=race.disabled=!selectedPublic.size;}});
-      clear.addEventListener('click',()=>{selectedPublic.clear();render();});const add=make('button','button','Add 10'),all=make('button','button','Select available');for(const button of [add,all]){button.type='button';button.addEventListener('click',async()=>{button.disabled=true;try{const capture=await lab.getPublicReplayCapture(captureId),available=snapshot.entries.filter(entry=>capture?.entries.some(row=>row.rank===entry.rank&&row.timeMs===entry.timeMs&&row.nickname===entry.nickname&&row.status==='available'));const chosen=button===all?available:[...selectedPublic.values(),...available.filter(entry=>!selectedPublic.has(entry.rank)).slice(0,10)];if(!chosen.length)return;if(lab.requestGhostParty&&!await lab.requestGhostParty(state.trackId,chosen.length))return;selectedPublic.clear();for(const entry of chosen)selectedPublic.set(entry.rank,entry);render();}catch(error){selectionNote.textContent=error.message;}finally{button.disabled=false;}});}tools.append(selectionNote,watch,race,clear,add,all,normal);panel.append(tools);refreshSelection();
+      const clear = make('button', 'button', 'Clear');
+      const add = make('button', 'button', 'Add 10');
+      const all = make('button', 'button', 'Select available');
+      add.setAttribute('aria-label', 'Add 10 ghosts');
+      add.setAttribute('aria-keyshortcuts', '=');
+      add.title = '= adds the next ten available ghosts';
+      clear.setAttribute('aria-label', 'Clear ghost selection');
+      all.setAttribute('aria-label', 'Select all available ghosts');
+      let changing = false;
+      const refreshSelection = () => {
+        selectionNote.textContent = selectedPublic.size + ' selected' + (selectedPublic.size > 10 ? ' · Ghost Party' : '');
+        clear.disabled = !selectedPublic.size;
+        updateOpponentSummary();
+      };
+      const selectGhosts = async (operation, ranks = []) => {
+        if (changing) return;
+        changing = true;
+        try {
+          const capture = await capturePromise;
+          if (!tools.isConnected || state.trackId !== captureId) return;
+          const ready = new Map((capture?.entries || []).filter(row => row.status === 'available').map(row => [row.rank,row]));
+          const available = snapshot.entries.filter(entry => {
+            const row = ready.get(entry.rank);
+            return row?.timeMs === entry.timeMs && row.nickname === entry.nickname;
+          });
+          const known = new Map(available.map(entry => [entry.rank,entry]));
+          const chosen = new Map(selectedPublic);
+          if (operation === 'clear') chosen.clear();
+          if (operation === 'add' || operation === 'all') {
+            const extra = available.filter(entry => !chosen.has(entry.rank));
+            for (const entry of operation === 'add' ? extra.slice(0,10) : extra) chosen.set(entry.rank,entry);
+          }
+          for (const rank of ranks) {
+            if (operation === 'toggle' && chosen.has(rank)) chosen.delete(rank);
+            else if (known.has(rank)) chosen.set(rank,known.get(rank));
+          }
+          if (chosen.size > selectedPublic.size && lab.requestGhostParty && !await lab.requestGhostParty(captureId,chosen.size)) return;
+          if (!tools.isConnected || state.trackId !== captureId) return;
+          selectedPublic.clear();
+          for (const [rank,entry] of chosen) selectedPublic.set(rank,entry);
+          for (const row of panel.querySelectorAll('.lab-public-row')) {
+            const selected = chosen.has(row.value);
+            row.setAttribute('aria-pressed',String(selected));
+            row.querySelector('.lab-ghost-check').textContent = selected ? '☑' : '☐';
+          }
+          refreshSelection();
+        } catch (error) {
+          selectionNote.textContent = error.message;
+        } finally {
+          changing = false;
+        }
+      };
+      for (const [button,operation] of [[clear,'clear'],[add,'add'],[all,'all']]) {
+        button.type = 'button';
+        button.addEventListener('click', () => selectGhosts(operation));
+      }
+      tools.append(selectionNote,clear,add,all);
+      panel.append(tools,make('p','lab-board-note','1–9 select ranks 1–9, 0 selects rank 10. Hold two digits to add a range. = adds 10.'));
+      refreshSelection();
+      state.selectGhosts = selectGhosts;
+      state.selectionTools = tools;
       const list = make('ol', 'lab-public-list'); list.tabIndex = 0; list.setAttribute('aria-label', 'Saved public results, scroll to view all ' + snapshot.entries.length);
       const addPreview=previewList(list);
-      const capturePromise=Promise.resolve(lab.getPublicReplayCapture?.(captureId));
+      const capturePromise=Promise.resolve(lab.getPublicReplayCapture?.(captureId)).catch(()=>lab.getPublicReplayCapture?.(captureId));
       for (const entry of snapshot.entries) {
         const row = make('li', 'lab-public-row'); row.value = entry.rank;
         const rank = make('span', 'lab-public-rank', '#' + entry.rank);
@@ -175,8 +266,12 @@
         const savedEntry=capture=>capture?.entries.find(saved=>saved.rank===entry.rank&&saved.nickname===entry.nickname&&saved.timeMs===entry.timeMs&&saved.status==='available');
         const availability=make('span','lab-replay-availability','Checking replay');row.append(checked,rank);addPreview(row,async()=>savedEntry(await capturePromise)?.carStyle);row.append(name,availability, make('span', 'lab-public-time', time(entry.timeMs))); list.append(row);
         row.dataset.replayStatus='loading';row.tabIndex=0;row.setAttribute('role','button');row.setAttribute('aria-pressed',String(selectedPublic.has(entry.rank)));row.title='Select ghost; right-click for replay details';
-        const toggle=async()=>{if(row.dataset.replayStatus==='unavailable'){selectionNote.textContent='This score is a reference only; no replay was captured. Right-click for details.';return;}if(row.dataset.replayStatus==='loading'){selectionNote.textContent='Checking replay availability…';return;}if(selectedPublic.has(entry.rank))selectedPublic.delete(entry.rank);else{if(lab.requestGhostParty&&!await lab.requestGhostParty(state.trackId,selectedPublic.size+1))return;selectedPublic.set(entry.rank,entry);}checked.textContent=selectedPublic.has(entry.rank)?'☑':'☐';row.setAttribute('aria-pressed',String(selectedPublic.has(entry.rank)));refreshSelection();};
-        capturePromise.then(capture=>{if(!row.isConnected)return;const saved=capture?.entries.find(saved=>saved.rank===entry.rank&&saved.nickname===entry.nickname&&saved.timeMs===entry.timeMs),available=saved?.status==='available';row.dataset.replayStatus=available?'available':'unavailable';availability.textContent=available?'Replay ready':/Unsupported public car style/.test(saved?.error||'')?'Unsupported car':'No replay';if(!available){row.setAttribute('aria-disabled','true');row.title='Saved score reference only. No replay was captured; right-click for details.';if(selectedPublic.delete(entry.rank)){checked.textContent='☐';row.setAttribute('aria-pressed','false');refreshSelection();}}}).catch(()=>{if(row.isConnected){row.dataset.replayStatus='unavailable';availability.textContent='Unavailable';row.title='Replay capture could not load. Reopen this board to retry.';selectionNote.textContent='Replay availability could not load. Local times are unaffected.';}});
+        row.setAttribute('aria-label', 'Ghost rank ' + entry.rank + ': ' + nickname);
+        const toggle = () => {
+          if (row.dataset.replayStatus === 'available') void selectGhosts('toggle',[entry.rank]);
+          else selectionNote.textContent = row.dataset.replayStatus === 'loading' ? 'Checking replay availability…' : 'No replay is available for this result.';
+        };
+        capturePromise.then(capture=>{if(!row.isConnected)return;const saved=capture?.entries.find(saved=>saved.rank===entry.rank&&saved.nickname===entry.nickname&&saved.timeMs===entry.timeMs),available=saved?.status==='available';row.dataset.replayStatus=available?'available':'unavailable';availability.textContent=available?'Replay ready':/Unsupported public car style/.test(saved?.error||'')?'Unsupported car':'No replay';if(!available){row.setAttribute('aria-disabled','true');row.title='Saved score reference only. No replay was captured; right-click for details.';if(selectedPublic.delete(entry.rank)){checked.textContent='☐';row.setAttribute('aria-pressed','false');refreshSelection();}}}).catch(()=>{if(row.isConnected){row.dataset.replayStatus='unavailable';availability.textContent='Unavailable';row.title='Replay capture could not load. Reopen this board to retry.';selectionNote.textContent='Replay availability could not load.';if(!tools.querySelector('.lab-retry-ghosts')){const retry=make('button','button lab-retry-ghosts','Retry replays');retry.type='button';retry.addEventListener('click',render);tools.append(retry);}}});
         row.addEventListener('click',toggle);
         row.addEventListener('contextmenu',event=>{event.preventDefault();lab.showPublicReplay(state.trackId,entry);});
         row.addEventListener('keydown',event=>{if(['Enter',' '].includes(event.key)){event.preventDefault();event.stopPropagation();toggle();}});

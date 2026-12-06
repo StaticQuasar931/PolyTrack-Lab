@@ -256,7 +256,7 @@
       if (applying || !valid()) return; applying = true; updateState(); apply.textContent = 'Saving…';
       try {
         if (typeof lab().applySettings !== 'function') throw Error('Physics is still loading. Please try again.');
-        const result=await lab().applySettings({...draft}); draft = {...active()}; refresh(); if(result?.fast)dialog.close();else say('Physics saved locally. Restarting…');
+        const result=await lab().applySettings({...draft}); draft = {...active()}; refresh(); if(result?.fast){dialog.close();lab().onPanelClose?.();}else say('Physics saved locally. Restarting…');
       } catch(error) {say(error?.message || 'Settings could not be saved. Active physics was kept.',true);}
       finally {applying = false; apply.textContent = document.body.dataset.labScene==='game'?'Apply & restart run':'Apply physics'; updateState();}
     }

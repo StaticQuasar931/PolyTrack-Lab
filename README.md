@@ -1,6 +1,10 @@
 # PolyTrack Lab
 
-A local physics playground built on the supplied PolyTrack 0.6.3 game by Kodub.
+PolyTrack Lab is a browser racing playground based on Kodub’s PolyTrack 0.6.3. Tune physics, race saved ghosts, build Lab courses, or drive to a licensed soundtrack. Runs and setups are local.
+
+[Public reference in HTML](https://staticquasar931.github.io/PolyTrack-Lab/reference/index.html) · [Markdown overview](reference/index.md) · [Assistant index](llms.txt) · [Versioned changelog](reference/changelog.md)
+
+The reference is generated with npm run docs:build. npm run docs:check detects drift, and Pages regenerates the reference for the deployed build. Update the reference source with any new controls or features.
 
 The original Kodub logo, menus, buttons, fonts, colors, loading screen and button animations are preserved, with a small LAB label under the logo. Physics Lab stays the fifth home button, including after Settings rebuilds the menu. The Static link keeps its original placement and appearance with colored lettering only.
 
@@ -18,7 +22,7 @@ Every application gets a small numbered save. **Recent experiments** keeps the l
 
 Optional mechanics default to **B** boost, **N** slide, and **J** jump. Change these at the top of Physics Lab or native Settings > Controls; keys save immediately. **Enable all extras** enables boost, slide, jumping, and one extra air jump in the draft. Apply to play. Jump strength enables road and air jumps. Stable landing refills counted air jumps; **Unlimited air jumps** removes the count while keeping separate presses and recharge timing. **Road jump recharge** can reach zero, and **Air jump recharge** can drop to 0.05 seconds. **Automatic boost** applies your Boost power whenever you accelerate, without holding the boost key. Defaults keep the original 0.75/0.15-second jump timing and manual boost. Original and all existing presets stay unchanged. Extra jump/boost/slide inputs cannot be saved in native recordings, so those runs keep times and full settings. You can still watch and race other compatible recordings with those extras active.
 
-Open **Play > Custom tracks > Extra Tracks** for the familiar community library. All 263 bundled tracks are available with search, tags, difficulty and progress filters, pagination, local favorites and local ratings. **Surprise me** chooses a random track. **Play track** imports the track and opens its normal pre-race screen. Save-only actions let you import tracks for later.
+Open **Play > Custom tracks > Extra Tracks** for the familiar community library. The bundled tracks are available with search, tags, difficulty and progress filters, pagination, local favorites and local ratings. **Surprise me** chooses a random track. **Play track** imports the track and opens its normal pre-race screen. Save-only actions let you import tracks for later.
 
 **Lab Runway: Desert Skyway** is available in Custom tracks: a gray 3,020-meter circuit 60 meters above the desert, with a 600-meter straight, four broad turns, five checkpoints, and optional ramps. Normal Play keeps your setup. **Try boosts & rings** opens a separate mechanics demo with visible green boost pads, gold rings, blue gravity fields, double jumps, and checkpoint physics changes. Leaving the demo restores your previous setup. Its preview comes from the native track renderer. Earlier Runway tracks and records remain separate.
 
@@ -34,7 +38,7 @@ The public tab shows a colored saved-result count, capture date and reported tot
 
 Extra Tracks also offers **Most played (snapshot)** sorting using Kodub's saved public-result totals. Custom boards can include unverified entries, as the public tab labels. This is a saved popularity reference, not a live play counter. Unknown counts stay last.
 
-The bundled replay capture currently contains **19,644 playable recordings** across 263 populated track captures, plus five empty captures. Another 82 tracks have no bundled replay capture after API errors and an interrupted recovery pass. Their saved score references remain visible. See `snapshots/replays/manifest.json` for coverage and use the resume command to retry later.
+See [Tracks and records](reference/features.md) for current coverage and [the replay manifest](snapshots/replays/manifest.json) for individual captures.
 
 ## Saves and online content
 
@@ -42,13 +46,13 @@ Scores, replays, profiles, and physics settings stay in this browser's local sto
 
 There is no Firebase connection, ranked service, account login, score upload, or online multiplayer. The network allow-list permits local assets, public Kodub weekly-track downloads, and the exact Google Analytics measurement destination. The original online submission methods are replaced with device-only adapters. No paid backend or billing credentials are included.
 
-Published HTTPS pages use `G-QXB7CHLEDT` with the consistent page title **PolyTrack Lab**. The integration does not read game saves or send game events. Advertising and analytics storage are denied; Google may receive cookieless usage measurement. Analytics is skipped on local previews and browsers signaling Do Not Track or Global Privacy Control. The home menu links to the [Lab privacy notice](privacy.html).
+Published HTTPS pages use `G-QXB7CHLEDT` with the consistent page title **PolyTrack Lab**. The integration does not read game saves or send game events. Advertising and analytics storage are denied; Google may receive cookieless usage measurement. Analytics is skipped on local previews and browsers signaling Do Not Track or Global Privacy Control. Read the [Lab privacy notice](privacy.html).
 
-Select up to **10 public ghosts** normally. Selecting an 11th offers an explicit **Ghost Party** opt-in for up to **12** on that track, with a performance warning. Use **Watch selected** or **Race selected**; **Use normal limit (10)** leaves Party mode. Public recordings use their own untouched Original engine, so their cars follow the recorded paths while your custom physics and dimensions remain active. Right-click a public row for individual replay actions. Local rows include **(you)** and offer Watch replay and Race this ghost for compatible recordings. Interactive boost, slide, and jump inputs remain outside the native replay format.
+Select ghosts in Kodub Top 100, then use native Watch or Play. See [Controls and shortcuts](reference/controls.md) for rank selection, range selection and Add 10.
 
 Public and local rows use the original game's car thumbnail renderer and saved car styles. Selected public ghosts also update the native Opponents, Play, and Watch controls. Explicitly choosing ghosts enables native ghost visibility, and nearby ghosts retain a faint outline instead of disappearing completely. Missing recordings remain labeled as reference-only results.
 
-Track of the Week is available under **Play > Community tracks**. It first requests Kodub's official feed; an unexpired bundled capture is available when the browser cannot reach it. Expired captures are never presented as current. The included GitHub Action refreshes only public weekly-track files every six hours after this repository is published. Failed downloads preserve the previous capture. You can run **Refresh weekly track** manually in GitHub's Actions tab, or run `npm run refresh-weekly` locally with Node.js 24 or later. The live capture script was successfully verified during this update.
+The Kodub weekly course and Rolling Hills Racer are available under **Play > Community tracks > Events**. It first requests Kodub's official feed; an unexpired bundled capture is available when the browser cannot reach it. Expired captures are never presented as current. The included GitHub Action refreshes only public weekly-track files every six hours after this repository is published. Failed downloads preserve the previous capture. You can run **Refresh weekly track** manually in GitHub's Actions tab, or run `npm run refresh-weekly` locally with Node.js 24 or later. The live capture script was successfully verified during this update.
 
 ## GitHub
 
@@ -105,4 +109,4 @@ Run `node scripts/validate-public-refresh.mjs --finalize` after a refresh to ver
 
 Ghost Party has no fixed car cap after explicit opt-in. Warnings appear when passing 10, 20, 40, 50, 100 and each additional 50 ghosts. Use Add 10 or Select available; a saved Top 100 board has at most 100 recordings. Actual driving was tested with 10, 20 and 100 distinct moving Original ghosts alongside a custom player. Higher counts are untested, and warnings cannot prevent a browser freeze or crash. Use normal limit returns to ten.
 
-Featured tracks in the native selector opens a casual two-panel weekly/ Rolling Hills Racer screen. The public Extra Tracks catalog is synced from a pinned Ranked revision through npm run sync-extra-tracks and the six-hour workflow. It copies public course assets and catalog fields only. Failed downloads retain the saved catalog; native launch verifies track identity. See LOCAL-REVIEW.md and extra-tracks/sync-status.json for the actual checked revision, coverage and test evidence.
+In 1.11, Featured tracks was a separate panel. In 1.12, Community tracks shows both courses in its Events row. The public Extra Tracks catalog is synced from a pinned Ranked revision through npm run sync-extra-tracks and the six-hour workflow. It copies public course assets and catalog fields only. Failed downloads retain the saved catalog; native launch verifies track identity. See LOCAL-REVIEW.md and extra-tracks/sync-status.json for the actual checked revision, coverage and test evidence.

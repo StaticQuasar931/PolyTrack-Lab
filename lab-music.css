@@ -1,0 +1,60 @@
+.lab-music-dialog {
+  box-sizing: border-box;
+  width: min(690px, calc(100% - 24px));
+  max-height: calc(100dvh - 24px);
+  overflow: auto;
+  padding: 18px;
+  background: #212f62;
+  color: #fff;
+  border: 2px solid #83cfe9;
+  font: 18px ForcedSquare, Arial, sans-serif;
+}
+.lab-music-dialog::backdrop { background: #0c1739d9; }
+.lab-music-dialog header, .lab-music-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.lab-music-dialog header { justify-content: space-between; }
+.lab-music-dialog h2 { margin: 0; }
+.lab-music-dialog button { min-height: 36px; padding: 5px 12px; }
+.lab-music-dialog select {
+  margin-left: 8px;
+  padding: 5px;
+  background: #142451;
+  color: #fff;
+  border: 1px solid #668bc2;
+  font: inherit;
+}
+.lab-music-dialog input[type=range] { width: min(150px, 34vw); }
+.lab-music-dialog :focus-visible { outline: 2px solid #d4e9ff; outline-offset: 2px; }
+.lab-music-settings { display: grid; gap: 10px; margin: 14px 0; }
+.lab-music-list { padding: 0; list-style-position: inside; }
+.lab-music-row {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  align-items: center;
+  padding: 7px;
+  margin: 5px 0;
+  background: #17264e;
+}
+.lab-music-row > span { flex: 1 0 170px; }
+.lab-music-row [aria-pressed=true] { color: #9ce7b3; }
+.lab-music-dialog summary { padding: 8px 0; cursor: pointer; }
+.lab-music-dialog a { color: #b6e8ff; }
+.lab-music-status:empty { display: none; }
+
+.lab-music-dialog header { padding-bottom: 12px; border-bottom: 1px solid #668bc2; }
+.lab-music-dialog label { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.lab-music-dialog .button { font-size: 17px; }
+.lab-music-library { margin-top: 16px; }
+.lab-music-library > button { margin-left: 10px; }
+.lab-music-reactive { padding: 12px; background: #17264e; border: 1px solid #668bc2; cursor: pointer; font-size: 20px; }
+.lab-music-reactive input { width: 22px; height: 22px; }
+.lab-music-mini { display: flex; gap: 4px; margin-top: 6px; background: #14204ae8; justify-content: flex-end; }
+.lab-music-mini[hidden] { display: none; }
+.lab-music-mini .button { font-size: 15px; padding: 6px; min-height: 34px; }
+.lab-tools-menu > summary { max-width: 36vw; overflow-wrap: anywhere; }
+.lab-ghost-loaded { top: 148px; }

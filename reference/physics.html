@@ -1,0 +1,44 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Physics and presets | PolyTrack Lab</title><style>body{font:17px/1.6 system-ui;background:#141f3f;color:#f3f6ff;max-width:75rem;margin:auto;padding:1.5rem}a{color:#a9defe}.table{overflow:auto}table{border-collapse:collapse}td,th{padding:.45rem;border:1px solid #64769b;text-align:left}th{background:#223465}</style><nav><a href="index.html">Lab reference</a> · <a href="physics.md">Markdown</a></nav><main><h1>Physics and presets</h1>
+<p>Build 1.12.0</p>
+<p>Open Physics Lab from home or Lab Tools during a normal race. Draft changes take effect after Apply physics or Apply &amp; restart run. Advanced tuning offers Normal ranges, Extended ranges and Sandbox ranges. The table reports slider minimum, maximum for each range, and step size. Vehicle studio uses the same fields marked by body, wheel, car and suspension labels.</p>
+<div class="table"><table><thead><tr><th>In-game label</th><th>Original default</th><th>Minimum</th><th>Normal max</th><th>Extended max</th><th>Sandbox max</th><th>Step</th><th>Unit</th><th>Effect</th></tr></thead><tbody>
+<tr><td>Acceleration</td><td>1</td><td>0</td><td>5</td><td>10</td><td>1000</td><td>0.1</td><td>×</td><td>Scales the engine force while accelerating.</td></tr>
+<tr><td>Reverse power</td><td>1</td><td>0</td><td>5</td><td>10</td><td>1000</td><td>0.1</td><td>×</td><td>Scales the engine force used to reverse.</td></tr>
+<tr><td>Braking</td><td>1</td><td>0</td><td>5</td><td>10</td><td>1000</td><td>0.1</td><td>×</td><td>Scales all four wheel brakes.</td></tr>
+<tr><td>Tire grip</td><td>1</td><td>0</td><td>3</td><td>5</td><td>50</td><td>0.1</td><td>×</td><td>Scales tire traction. Low grip makes sliding easier.</td></tr>
+<tr><td>Steering strength</td><td>1</td><td>0</td><td>2</td><td>2</td><td>8</td><td>0.1</td><td>×</td><td>Scales the actual front wheel steering angle.</td></tr>
+<tr><td>Aerodynamic downforce</td><td>1</td><td>0</td><td>5</td><td>10</td><td>100</td><td>0.1</td><td>×</td><td>Scales the speed-dependent force that presses the car toward the road.</td></tr>
+<tr><td>Coasting slowdown</td><td>0</td><td>0</td><td>5</td><td>10</td><td>100</td><td>0.1</td><td>/s</td><td>Adds slowing while grounded with acceleration and brake released. Zero keeps the original behavior.</td></tr>
+<tr><td>Speed limit</td><td>0</td><td>0</td><td>1500</td><td>3000</td><td>1000000</td><td>10</td><td>km/h</td><td>Caps the car’s total velocity. Zero keeps the original uncapped behavior.</td></tr>
+<tr><td>Boost power</td><td>0</td><td>0</td><td>5</td><td>10</td><td>1000</td><td>0.1</td><td>×</td><td>Hold B while accelerating to add engine power. Zero disables boost. Boost runs save times; ghosts and replays are unavailable.</td></tr>
+<tr><td>Handbrake strength</td><td>0</td><td>0</td><td>5</td><td>5</td><td>100</td><td>0.1</td><td>×</td><td>Hold N to brake the rear wheels and loosen their grip for sliding. Zero disables this extra control. Enabled runs save times without ghosts or replays.</td></tr>
+<tr><td>Jump strength</td><td>0</td><td>0</td><td>20</td><td>40</td><td>1000</td><td>0.5</td><td>m/s</td><td>Press J to jump from the road. Air jumps can add extra presses in the air. Road jumps recharge after 0.75 seconds; air jumps need separate presses at least 0.15 seconds apart. Zero disables jumping. Enabled runs save times without ghosts or replays.</td></tr>
+<tr><td>Air jumps</td><td>0</td><td>0</td><td>3</td><td>3</td><td>99</td><td>1</td><td>extra</td><td>Extra jumps before landing: 1 gives a double jump, 2 a triple jump. Requires Jump strength above zero. Press the jump key again in the air; landing recharges the extra jumps.</td></tr>
+<tr><td>Automatic boost</td><td>Hold boost key</td><td>0</td><td>1</td><td>1</td><td>1</td><td>1</td><td>setting</td><td>0 = Hold boost key, 1 = Always while accelerating. Automatically applies Boost power while accelerating. Set Boost power above zero first. Original is hold-to-boost.</td></tr>
+<tr><td>Road jump recharge</td><td>0.75</td><td>0</td><td>5</td><td>5</td><td>5</td><td>0.05</td><td>s</td><td>Time between road jumps. Zero removes the added cooldown; you still press the jump key for each jump.</td></tr>
+<tr><td>Air jump recharge</td><td>0.15</td><td>0.05</td><td>5</td><td>5</td><td>5</td><td>0.05</td><td>s</td><td>Minimum time between separate airborne jump presses.</td></tr>
+<tr><td>Unlimited air jumps</td><td>Limited by Air jumps</td><td>0</td><td>1</td><td>1</td><td>1</td><td>1</td><td>setting</td><td>0 = Limited by Air jumps, 1 = Unlimited until landing. With Jump strength enabled, lets you jump again in the air without exhausting a jump count. Press the jump key for each jump.</td></tr>
+<tr><td>Whole car size</td><td>1</td><td>0.25</td><td>4</td><td>4</td><td>4</td><td>0.05</td><td>×</td><td>Scales the real chassis collision hull and wheel layout together. 0.5× is half-size; 2× is twice as large.</td></tr>
+<tr><td>Body width</td><td>1</td><td>0.5</td><td>2</td><td>2</td><td>2</td><td>0.05</td><td>×</td><td>Changes the chassis width and its collision hull. Wheel track is a separate control.</td></tr>
+<tr><td>Body length</td><td>1</td><td>0.5</td><td>2</td><td>2</td><td>2</td><td>0.05</td><td>×</td><td>Changes the chassis length and its collision hull. Wheelbase is a separate control.</td></tr>
+<tr><td>Body height</td><td>1</td><td>0.5</td><td>2</td><td>2</td><td>2</td><td>0.05</td><td>×</td><td>Changes the chassis height and its collision hull.</td></tr>
+<tr><td>Wheel radius</td><td>1</td><td>0.5</td><td>2</td><td>2</td><td>2</td><td>0.05</td><td>×</td><td>Changes visible wheel radius and the real wheel ground-contact radius.</td></tr>
+<tr><td>Wheel width (appearance)</td><td>1</td><td>0.25</td><td>3</td><td>3</td><td>3</td><td>0.05</td><td>×</td><td>Makes tires look wider or narrower. The original engine uses raycast wheels, so tire width does not create a wider solid collider or extra grip.</td></tr>
+<tr><td>Wheel spacing</td><td>1</td><td>0.5</td><td>2</td><td>2</td><td>2</td><td>0.05</td><td>×</td><td>Moves the real wheel contact points farther apart or closer together across the car.</td></tr>
+<tr><td>Wheelbase</td><td>1</td><td>0.5</td><td>2</td><td>2</td><td>2</td><td>0.05</td><td>×</td><td>Moves the front and rear wheel contact points farther apart or closer together.</td></tr>
+<tr><td>Suspension length</td><td>1</td><td>0.5</td><td>2</td><td>2</td><td>2</td><td>0.05</td><td>×</td><td>Changes the real wheel suspension rest length and ride height.</td></tr>
+<tr><td>Gravity</td><td>1</td><td>0</td><td>2</td><td>4</td><td>20</td><td>0.05</td><td>×</td><td>Scales the real downward gravitational force. Low values make airtime longer; zero removes gravity. Downforce remains a separate setting.</td></tr>
+</tbody></table></div>
+<p>Zero Speed limit means no added cap. Original uses finite physics parameters. The ranges change slider ceilings. Choosing a lower range requires bringing larger draft values within that range first. Wheel width is visual only. Body size, wheel contact radius, spacing, wheelbase and suspension geometry affect the physical car. Mass and damping remain native.</p>
+<h2>Driving styles</h2>
+<div class="table"><table><thead><tr><th>Preset</th><th>Save ID</th><th>Changes from Original</th></tr></thead><tbody>
+<tr><td>Original</td><td>0</td><td>All Original defaults</td></tr>
+<tr><td>Arcade</td><td>1</td><td>Acceleration = 1.5 ×, Braking = 1.5 ×, Tire grip = 1.5 ×</td></tr>
+<tr><td>Drift</td><td>2</td><td>Tire grip = 0.4 ×, Steering strength = 1.3 ×</td></tr>
+<tr><td>Rocket</td><td>3</td><td>Acceleration = 3 ×, Boost power = 2 ×</td></tr>
+<tr><td>Gentle</td><td>4</td><td>Acceleration = 0.6 ×, Speed limit = 150  km/h</td></tr>
+<tr><td>Stunt park</td><td>5</td><td>Acceleration = 1.4 ×, Speed limit = 400  km/h, Boost power = 1 ×, Handbrake strength = 1 ×, Jump strength = 8  m/s</td></tr>
+<tr><td>Low gravity</td><td>6</td><td>Acceleration = 1.1 ×, Aerodynamic downforce = 0.2 ×, Gravity = 0.25 ×</td></tr>
+<tr><td>Random mix</td><td>none</td><td>Randomizes a subset of unlocked fields on each use.</td></tr>
+</tbody></table></div>
+<p>Enable all extras turns on boost, slide, jump and an extra air jump in the draft. Reset all restores Original and clears locks. Individual reset and lock controls are available. My saved setups supports 30 named setups. Recent experiments retains 20 applied setups. Use as draft keeps active physics until you apply. Apply &amp; restart run returns you to the same normal track.</p></main></html>
