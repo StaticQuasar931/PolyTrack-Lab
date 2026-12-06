@@ -123,7 +123,7 @@ See [Music player](music.md) for audio hotkeys.
 `],
   features: ['Tracks, records and features', `## Tracks and course tools
 
-- Play > Community tracks > Events contains the Kodub weekly track and Rolling Hills Racer. Availability of the weekly course follows the live or saved feed. The saved selection is dated. The two banners stack on narrow screens. Open Track opens the native preview. Events are playable with your own settings.
+- Play > Community tracks > Events contains the Kodub weekly track and Rolling Hills Racer. Availability of the weekly course follows the live or saved feed. The saved selection is dated. The two banners stack on narrow screens. Select either card to open its native preview. Events are playable with your own settings.
 - Play > Custom tracks > Extra Tracks is the community library. The current catalog contains ${catalog.length} entries. Use search, filters, sorting, Surprise me, local likes or ratings, and import before playing. Public source metadata is synced from Ranked. No competitive account or event scoring is required.
 - Lab Runway: Desert Skyway is a 3,020 m circuit around 60 m above the desert. Try boosts & rings opens a separate demo and restores your prior setup afterward.
 - Lab track tools can create PolyTrackLab1 course packages from native tracks with physics, checkpoint sections, boost pads, gravity fields and bonus ring gates. Use editor view center places the field or object at the native editor target. Lab Import recognizes these packages. Native exports retain geometry and omit Lab rules. Dynamic course runs have separate records and cannot produce native replays.
@@ -144,7 +144,7 @@ Garage and Editor retain the original tools. Terms & Privacy describes the site�
   music: ['Music player', `Open Music player from home, Settings > Lab settings, Lab Tools, the optional mini player or Alt+M. Inside Physics Lab, choose Open music player near the section links to keep your draft open. Tap Play, a song’s Play button, or Play playlist to start. Original music switches back to the native soundtrack. Audio starts with a user action.
 
 ${table(['Control','Default and behavior'],[
-['Playlist','Race Mix by default. All songs, Race Mix, Vocal hits, Night Drive, Neon Circuit, Scenic Drives and Liked songs are available. Search matches titles and artists in the selected playlist.'],
+['Playlist','Race Mix by default. All songs, Race Mix, Vocal hits, Night Drive, Neon Circuit, Scenic Drives and Liked songs are available. Search matches titles and artists in the selected playlist and offers Search all songs when matches exist elsewhere.'],
 ['Master volume','Visible in Volume. Defaults to 50%, 0–100%. Caps Lab music at all times.'],
 ['Volume follows speed','Off by default. When on, gain rises smoothly from Speed minimum at 0 km/h to Speed maximum at 240 km/h in a track or replay. Between tracks, Master volume and the chosen transition mode apply.'],
 ['Speed minimum / Speed maximum','Defaults are 45% and 100% of Master volume. Each has a 0–100% range, subject to minimum staying at or below maximum. Equal values keep level constant in a race.'],
@@ -159,7 +159,7 @@ ${table(['Control','Default and behavior'],[
 ['Play, Pause, Skip','Alt+P plays or pauses. Alt+N skips. Alt+Up and Alt+Down change master volume by five percentage points. Shortcuts do not intercept typing or another open dialog.']
 ])}
 
-The same song plays through a usual crash or restart, subject to your stopped and between-track policies. A full page reload requires starting playback again. Settings, likes and the queue are saved on this device. Files are hosted with Lab under CC BY 4.0. The library contains 33 tracks, including 8 vocal tracks. Open Spotify (new tab) launches the external web player in another tab. Lab shortcuts and speed-based volume apply to Lab songs.
+The same song plays through a usual crash or restart, subject to your stopped and between-track policies. A full page reload requires starting playback again. Settings, likes and the queue are saved on this device. Files are hosted with Lab under CC BY 4.0. The library contains 33 tracks, including 8 vocal tracks. Open Spotify (new tab) launches the external web player in another tab. Listen with Spotify saves a playlist, album or song link locally and opens Spotify’s official player on demand. Use Spotify’s player controls and sign in if prompted. Its player stays open when you close Music player. Stop Spotify player closes it. Playing a Lab song or choosing Original music closes Spotify’s player. Master volume and speed response control Lab tracks. Lab shortcuts and speed-based volume apply to Lab songs.
 
 | File | Track and artist | Source |
 | --- | --- | --- |
@@ -167,7 +167,12 @@ ${music}
 
 [CC BY 4.0 license](https://creativecommons.org/licenses/by/4.0/)
 `],
-  changelog: ['Versioned changelog', `## 1.14.0
+  changelog: ['Versioned changelog', `## 1.15.0
+
+- Simplified Community Event cards and improved the Rolling Hills Racer reference table.
+- Updated the music player and in-race controls, added cross-playlist search and an opt-in Spotify player with a saved playlist, album or song link.
+
+## 1.14.0
 
 - Community Events shows horizontal cards with distinct Open Track actions and stacks them at narrow widths.
 - Music player puts Now playing and Volume up front and keeps the Library and Up next separate.

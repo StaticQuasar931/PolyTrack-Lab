@@ -1,12 +1,12 @@
 # Music player
 
-Build 1.14.0
+Build 1.15.0
 
 Open Music player from home, Settings > Lab settings, Lab Tools, the optional mini player or Alt+M. Inside Physics Lab, choose Open music player near the section links to keep your draft open. Tap Play, a song’s Play button, or Play playlist to start. Original music switches back to the native soundtrack. Audio starts with a user action.
 
 | Control | Default and behavior |
 | --- | --- |
-| Playlist | Race Mix by default. All songs, Race Mix, Vocal hits, Night Drive, Neon Circuit, Scenic Drives and Liked songs are available. Search matches titles and artists in the selected playlist. |
+| Playlist | Race Mix by default. All songs, Race Mix, Vocal hits, Night Drive, Neon Circuit, Scenic Drives and Liked songs are available. Search matches titles and artists in the selected playlist and offers Search all songs when matches exist elsewhere. |
 | Master volume | Visible in Volume. Defaults to 50%, 0–100%. Caps Lab music at all times. |
 | Volume follows speed | Off by default. When on, gain rises smoothly from Speed minimum at 0 km/h to Speed maximum at 240 km/h in a track or replay. Between tracks, Master volume and the chosen transition mode apply. |
 | Speed minimum / Speed maximum | Defaults are 45% and 100% of Master volume. Each has a 0–100% range, subject to minimum staying at or below maximum. Equal values keep level constant in a race. |
@@ -20,7 +20,7 @@ Open Music player from home, Settings > Lab settings, Lab Tools, the optional mi
 | Like | Toggles whether a track appears in Liked songs. |
 | Play, Pause, Skip | Alt+P plays or pauses. Alt+N skips. Alt+Up and Alt+Down change master volume by five percentage points. Shortcuts do not intercept typing or another open dialog. |
 
-The same song plays through a usual crash or restart, subject to your stopped and between-track policies. A full page reload requires starting playback again. Settings, likes and the queue are saved on this device. Files are hosted with Lab under CC BY 4.0. The library contains 33 tracks, including 8 vocal tracks. Open Spotify (new tab) launches the external web player in another tab. Lab shortcuts and speed-based volume apply to Lab songs.
+The same song plays through a usual crash or restart, subject to your stopped and between-track policies. A full page reload requires starting playback again. Settings, likes and the queue are saved on this device. Files are hosted with Lab under CC BY 4.0. The library contains 33 tracks, including 8 vocal tracks. Open Spotify (new tab) launches the external web player in another tab. Listen with Spotify saves a playlist, album or song link locally and opens Spotify’s official player on demand. Use Spotify’s player controls and sign in if prompted. Its player stays open when you close Music player. Stop Spotify player closes it. Playing a Lab song or choosing Original music closes Spotify’s player. Master volume and speed response control Lab tracks. Lab shortcuts and speed-based volume apply to Lab songs.
 
 | File | Track and artist | Source |
 | --- | --- | --- |

@@ -27,7 +27,7 @@
   min-width: 0;
   max-width: none;
   height: 100%;
-  min-height: 184px;
+  min-height: 168px;
   padding: 0;
   margin: 0;
   background: #182750;
@@ -90,16 +90,6 @@
 #ui .track-selection-ui .lab-events-row .track-of-the-week-info > .title { font-size: clamp(20px, 2vw, 28px); }
 #ui .track-selection-ui .lab-events-row .track-of-the-week-info > :is(.author, .date-range, .time-remaining, .record, .personal-best) { font-size: 14px; color: #e1eaff; }
 #ui .track-selection-ui .lab-events-row .track-of-the-week-info > .personal-best img { width: 14px; }
-#ui .track-selection-ui .lab-events-row .lab-event-action {
-  margin-top: auto;
-  border: 1px solid #b9ddff;
-  background: #2b4276;
-  color: white;
-  padding: 7px 10px;
-  font-size: 16px;
-}
-#ui .track-selection-ui .lab-events-row button:hover .lab-event-action,
-#ui .track-selection-ui .lab-events-row button:focus-visible .lab-event-action { background: #e5efff; color: #142144; }
 @media (max-width: 960px) {
   #ui .track-selection-ui .lab-events-row { grid-template-columns: minmax(0, 1fr); }
   #ui .track-selection-ui .lab-events-row > .lab-rolling-event { grid-column: 1; grid-row: 3; }
@@ -121,7 +111,6 @@
   background: none;
   font-size: 13px;
 }
-#ui .track-selection-ui .lab-events-row .track-of-the-week-info > .lab-event-action { order: 1; }
 
 /* The game scales its native menu to fit phones. Compensate within the banners. */
 @media (max-width: 520px) {
@@ -132,5 +121,37 @@
   #ui .track-selection-ui .lab-events-row .track-of-the-week-info > .title { font-size: 49px; }
   #ui .track-selection-ui .lab-events-row .lab-event-kicker,
   #ui .track-selection-ui .lab-events-row .track-of-the-week-info > :is(.author, .date-range, .time-remaining, .record, .personal-best, .lab-weekly-source) { font-size: 32px; }
-  #ui .track-selection-ui .lab-events-row .lab-event-action { font-size: 39px; padding: 12px 20px; }
 }
+#ui .track-selection-ui .lab-events-row > .track > .button {
+  border: 2px solid #607fb3;
+  border-radius: 0;
+  clip-path: none;
+  transform: none;
+}
+#ui .track-selection-ui .lab-events-row > .track > .button:hover,
+#ui .track-selection-ui .lab-events-row > .track > .button:focus-visible { background: #223765; border-color: #d4e9ff; }
+#ui .track-selection-ui .lab-events-row .track-of-the-week-info { align-self: center; }
+#ui .track-selection-ui .lab-events-row .lab-event-art img { transform: none; clip-path: none; }
+#ui .lab-ranked-summary {
+  padding: 12px 14px;
+  border-left: 3px solid #9fc4f7;
+  background: #1b2d56;
+  color: #fff;
+}
+#ui .lab-ranked-summary p { margin: 5px 0; }
+#ui .lab-ranked-summary a { color: #d2e7ff; text-decoration: underline; }
+#ui .lab-ranked-columns,
+#ui .lab-ranked-list .lab-ranked-row {
+  display: grid;
+  grid-template-columns: minmax(2.7em,.65fr) minmax(0,3fr) minmax(5.4em,1fr);
+  align-items: center;
+  gap: 10px;
+  padding: 7px 10px;
+}
+#ui .lab-ranked-columns { color: #d2e7ff; border-bottom: 1px solid #86a6da; }
+#ui .lab-ranked-columns > :last-child, #ui .lab-ranked-row .lab-public-time { text-align: right; font-variant-numeric: tabular-nums; }
+#ui .lab-ranked-list .lab-ranked-row { margin: 0; border-bottom: 1px solid #53678d; }
+#ui .lab-ranked-list .lab-ranked-row:nth-child(even) { background: #192950; }
+#ui .lab-ranked-list .lab-ranked-row:first-child { box-shadow: inset 3px 0 #b8d8ff; }
+#ui .lab-ranked-row .lab-public-name { min-width: 0; overflow-wrap: anywhere; white-space: normal; }
+#ui .lab-ranked-list:focus-visible, #ui .lab-ranked-summary a:focus-visible { outline: 3px solid white; outline-offset: -2px; }

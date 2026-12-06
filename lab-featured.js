@@ -4,7 +4,7 @@
  const rolling={trackId:'fb769ac2ea77e8f19a21a9dd3071742f2342bd49c41e4748d7e8c7903d4f0778',trackPath:'lab-tracks/rolling-hills-racer.track',thumbnailUrl:'lab-tracks/rolling-hills-racer.png',name:'Rolling Hills Racer',author:'Histioth x StaticQuasar931'};
  const el=(tag,text,className)=>{const node=document.createElement(tag);if(text)node.textContent=text;if(className)node.className=className;return node;};
  function formatEvent(button, image, label) {
-   if (!button || button.querySelector('.lab-event-action')) return;
+   if (!button || button.querySelector('.lab-event-art')) return;
    const info = button.querySelector('.track-of-the-week-info');
    if (!info) return;
    const art = el('span', '', 'lab-event-art');
@@ -24,10 +24,8 @@
    }
    button.prepend(art);
    info.prepend(el('span', label, 'lab-event-kicker'));
-   const action = el('span', 'Open Track', 'lab-event-action');
-   info.append(action);
    const title = info.querySelector('.title')?.textContent;
-   if (title) button.setAttribute('aria-label', 'Open Track: ' + title);
+   if (title) button.setAttribute('aria-label', title);
  }
  lab.ensureFeaturedTracks = menu => {
    const row = menu.querySelector('[data-lab-events]')?.parentElement;

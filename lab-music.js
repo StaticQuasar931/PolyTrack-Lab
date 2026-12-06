@@ -33,7 +33,16 @@
   const speedMax = Number.isFinite(saved?.speedMax) ? max(saved.speedMax) : volumeDefaults.speedMax;
   const speedMin = Number.isFinite(saved?.speedMin) ? max(saved.speedMin)
     : Number.isFinite(saved?.intensity) ? 1 - max(saved.intensity) : volumeDefaults.speedMin;
+  function spotifyDestination(value) {
+    try {
+      const url = new URL(value);
+      if (url.origin === 'https://open.spotify.com' && !url.username && !url.password &&
+          /^\/(?:playlist|album|track)\/[a-zA-Z0-9]{22}\/?$/.test(url.pathname)) return url.origin + url.pathname;
+    } catch {}
+    return '';
+  }
   const settings = {
+    spotify: spotifyDestination(saved?.spotify),
     volume: max(saved?.volume),
     reactive: saved?.reactive === true,
     speedMin: Math.min(speedMin, speedMax),
@@ -52,6 +61,7 @@
   // One audio element survives native UI replacement, crashes and race resets.
   const audio = new Audio();
   audio.preload = 'none';
+  let spotifyOpen = false;
   let context, gain, current, requested = false, ownsMusic = false, pending = false;
   let speed = 0, speedAt = 0, stationarySince = performance.now(), betweenSince = null, policy = 'keep';
   let level = 0, lastTick = performance.now(), error = '', generation = 0;
@@ -61,7 +71,7 @@
     else audio.volume = value;
   }
   setLevel(0);
-  lab.ownsMusic = () => ownsMusic;
+  lab.ownsMusic = () => ownsMusic || spotifyOpen;
   lab.setMusicSpeed = kmh => {
     speed = Number.isFinite(kmh) ? Math.abs(kmh) : 0;
     speedAt = performance.now();
@@ -77,6 +87,7 @@
     up: 'M6 14l6-6 6 6', down: 'M6 10l6 6 6-6', close: 'M6 6l12 12 M18 6L6 18',
     music: 'M9 18V5l11-2v13 M9 7l11-2 M9 18a3 3 0 1 1-6 0 3 3 0 0 1 6 0 M20 16a3 3 0 1 1-6 0 3 3 0 0 1 6 0'
   };
+  paths.liked = paths.like;
   function drawIcon(control, icon, label) {
     if (control.dataset.musicIcon === icon && control.getAttribute('aria-label') === label) return;
     const ns = 'http://www.w3.org/2000/svg';
@@ -85,7 +96,7 @@
     svg.setAttribute('viewBox','0 0 24 24');
     svg.setAttribute('aria-hidden','true');
     shape.setAttribute('d',paths[icon]);
-    shape.setAttribute('fill',['play','pause'].includes(icon)?'currentColor':'none');
+    shape.setAttribute('fill',['play','pause','liked'].includes(icon)?'currentColor':'none');
     shape.setAttribute('stroke','currentColor');
     shape.setAttribute('stroke-width','1.8');
     shape.setAttribute('stroke-linecap','round');
@@ -134,6 +145,7 @@
   }
   function start(id) {
     if (!library.has(id)) return;
+    ref.stopSpotify?.();
     generation++;
     current = id;
     requested = ownsMusic = true;
@@ -264,10 +276,10 @@
     const song = library.get(current);
     const nowPlaying = song && ownsMusic ? song.title + ' · ' + song.artist : 'Choose a song or press Play.';
     const action = requested ? 'Pause' : 'Play';
-    const status = error || (requested && policy === 'pause' ? 'Auto-paused' : requested ? 'Playing' : ownsMusic ? 'Paused' : 'Original soundtrack');
+    const status = spotifyOpen ? 'Spotify player open' : error || (requested && policy === 'pause' ? 'Auto-paused' : requested ? 'Playing' : ownsMusic ? 'Paused' : 'Original soundtrack');
     if (ref.now.textContent !== nowPlaying) ref.now.textContent = nowPlaying;
     drawIcon(ref.play,requested?'pause':'play',action);
-    ref.original.setAttribute('aria-pressed', String(!ownsMusic));
+    ref.original.setAttribute('aria-pressed', String(!lab.ownsMusic()));
     if (ref.status.textContent !== status) ref.status.textContent = status;
   }
   function render() {
@@ -276,10 +288,11 @@
     const focused = document.activeElement?.dataset.musicAction;
     ref.list.replaceChildren();
     const filter = ref.search.value.trim().toLowerCase();
-    const matches = list().filter(id => {
+    const matchesSearch = id => {
       const song = library.get(id);
       return (song.title+' '+song.artist).toLowerCase().includes(filter);
-    });
+    };
+    const matches = list().filter(matchesSearch);
     ref.count.textContent = matches.length+' '+(matches.length===1?'song':'songs');
     for (const id of matches) {
       const song = library.get(id);
@@ -299,7 +312,7 @@
         render();
       });
       like.dataset.musicCaption = liked ? 'Liked' : 'Like';
-      drawIcon(like,'like',(liked?'Unlike ':'Like ')+song.title);
+      drawIcon(like,liked?'liked':'like',(liked?'Unlike ':'Like ')+song.title);
       like.setAttribute('aria-pressed', String(liked));
       like.setAttribute('aria-label', (liked ? 'Unlike ' : 'Like ') + song.title);
       const queue = button('Add to queue', () => {
@@ -314,7 +327,21 @@
       row.append(label, play, like, queue);
       ref.list.append(row);
     }
-    if (!ref.list.children.length) ref.list.append(element('li', filter?'No matching songs.':'Like songs to see them here.'));
+    if (!matches.length) {
+      const elsewhere = filter && settings.playlist !== 'All songs' && playlists['All songs'].some(matchesSearch);
+      const empty = element('li', elsewhere ? 'No matches in ' + settings.playlist + '.'
+        : filter ? 'No matches in the Lab library.' : 'Like songs to see them here.', 'lab-music-empty');
+      if (elsewhere) {
+        const browse = button('Search all songs', () => {
+          ref.playlist.value = settings.playlist = 'All songs';
+          save();
+          render();
+          ref.search.focus();
+        });
+        empty.append(' ', browse);
+      }
+      ref.list.append(empty);
+    }
     ref.queue.replaceChildren();
     for (const [index, id] of settings.queue.entries()) {
       const row = element('li', '', 'lab-music-row');
@@ -349,6 +376,7 @@
     }
   }
   function togglePlayback() {
+    ref.stopSpotify?.();
     if (requested) {
       requested = false;
       audio.pause();
@@ -371,8 +399,9 @@
     mini.setAttribute('aria-label', 'Music mini player');
     ref.mini = mini;
     ref.miniTitle = button('Music player', () => lab.openMusicPlayer());
+    ref.miniTitle.classList.add('lab-music-mini-title');
     ref.miniPlay = button('Play', togglePlayback);
-    mini.append(ref.miniTitle, ref.miniPlay, iconButton('skip','Skip',next));
+    mini.append(ref.miniPlay, ref.miniTitle, iconButton('skip','Skip',next));
     document.querySelector('.lab-track-tools')?.append(mini);
   }
   function buildVolumeSection() {
@@ -458,8 +487,11 @@
     ref.play = button('Play', togglePlayback);
     ref.play.dataset.musicCaption = '';
     const skip = iconButton('skip','Skip',next,'Skip');
+    const close = header.querySelector('button');
+    close.title = 'Close music player (Esc)';
     const transport = element('div', '', 'lab-music-actions');
     ref.original = button('Original music', () => {
+      ref.stopSpotify?.();
       requested = ownsMusic = false;
       generation++;
       audio.pause();
@@ -530,12 +562,18 @@
     ref.search.placeholder='Search title or artist';
     ref.search.setAttribute('aria-label','Search songs');
     ref.search.addEventListener('input',render);
+    ref.playlist = picker.querySelector('select');
     const selector = element('div','','lab-music-selector');
     selector.append(picker, button('Play playlist', () => {
       if (list().length) start(list()[0]);
       else { error = 'Like a song to start this playlist.'; refreshTransport(); }
     }));
-    libraryPanel.append(selector,ref.search,ref.count,ref.list);
+    const toolbar = element('div','','lab-music-library-toolbar');
+    const search = element('div','','lab-music-search');
+    ref.count.setAttribute('role', 'status');
+    search.append(ref.search,ref.count);
+    toolbar.append(search,selector);
+    libraryPanel.append(toolbar,ref.list);
     const preferences = element('details');
     const shortcuts = element('fieldset');
     shortcuts.append(element('legend', 'Keyboard shortcuts'),
@@ -550,11 +588,64 @@
     const sidebar = element('aside','','lab-music-sidebar');
     sidebar.append(queue,preferences,credits);
     const external = element('a','Open Spotify (new tab)');
-    external.href='https://open.spotify.com/';
+    external.href=settings.spotify || 'https://open.spotify.com/';
     external.target='_blank';
     external.rel='noopener noreferrer';
-    const externalPanel = element('p','','lab-music-external');
-    externalPanel.append(external);
+    const externalPanel = element('section','','lab-music-external');
+    const destination = element('input');
+    destination.type = 'url';
+    destination.placeholder = 'https://open.spotify.com/playlist/…';
+    destination.value = settings.spotify;
+    const inputLabel = element('label','Spotify playlist, album, or song link');
+    inputLabel.append(destination);
+    const externalStatus = element('p');
+    externalStatus.setAttribute('role','status');
+    const player = element('div', '', 'lab-spotify-embed');
+    const spotifyPlay = button('Show Spotify player', () => {
+      if (player.childElementCount) {
+        spotifyOpen = false;
+        player.replaceChildren();
+        spotifyPlay.textContent = 'Show Spotify player';
+        spotifyPlay.setAttribute('aria-expanded','false');
+        refreshTransport();
+        return;
+      }
+      requested = ownsMusic = false;
+      generation++;
+      audio.pause();
+      error = '';
+      spotifyOpen = true;
+      render();
+      const frame = element('iframe');
+      frame.title = 'Spotify player';
+      frame.allow = 'autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture';
+      frame.src = 'https://open.spotify.com/embed' + new URL(settings.spotify).pathname.replace(/\/$/, '');
+      player.append(frame);
+      spotifyPlay.textContent = 'Stop Spotify player';
+      spotifyPlay.setAttribute('aria-expanded','true');
+    });
+    ref.stopSpotify = () => { if (player.childElementCount) spotifyPlay.click(); };
+    spotifyPlay.setAttribute('aria-expanded','false');
+    spotifyPlay.disabled = !settings.spotify;
+    const saveLink = button('Save Spotify link', () => {
+      const value = destination.value.trim();
+      const valid = spotifyDestination(value);
+      if (value && !valid) {
+        externalStatus.textContent = 'Paste a link from open.spotify.com. Use Share, then Copy link.';
+        return;
+      }
+      if (settings.spotify !== valid && player.childElementCount) spotifyPlay.click();
+      destination.value = settings.spotify = valid;
+      external.href = valid || 'https://open.spotify.com/';
+      spotifyPlay.disabled = !valid;
+      externalStatus.textContent = valid ? 'Spotify link saved on this device.' : 'Spotify home restored.';
+      save();
+    });
+    const spotifyHelp = element('details');
+    spotifyHelp.append(element('summary','Listen with Spotify'), element('p',
+      'Save a playlist, album, or song from Spotify, then show the Spotify player. Use Spotify’s controls to play and sign in if prompted. Closing Lab’s menu keeps the Spotify player open.'),
+      inputLabel, saveLink, spotifyPlay, externalStatus, player);
+    externalPanel.append(external,spotifyHelp);
     sidebar.append(externalPanel);
     const columns=element('div','','lab-music-columns');
     columns.append(libraryPanel,sidebar);

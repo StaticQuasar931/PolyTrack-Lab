@@ -1,6 +1,11 @@
 # Versioned changelog
 
-Build 1.14.0
+Build 1.15.0
+
+## 1.15.0
+
+- Simplified Community Event cards and improved the Rolling Hills Racer reference table.
+- Updated the music player and in-race controls, added cross-playlist search and an opt-in Spotify player with a saved playlist, album or song link.
 
 ## 1.14.0
 

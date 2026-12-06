@@ -1,7 +1,7 @@
 {
   "name": "polytrack-lab",
   "productName": "PolyTrack Lab",
-  "version": "1.14.0",
+  "version": "1.15.0",
   "private": true,
   "description": "Local physics playground for the supplied PolyTrack 0.6.3 distribution",
   "scripts": {
