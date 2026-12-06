@@ -147,7 +147,7 @@
       const target=new URL(url,location.href);
       const physics=target.pathname.endsWith('/simulation_worker.bundle.js');
       const dynamicCourse=physics&&!!window.PolyTrackLab?.getActiveCourse?.();
-      if(physics){target.pathname=target.pathname.replace(/simulation_worker\.bundle\.js$/,'lab-physics-worker.js');target.searchParams.set('lab','1.10.0');target.hash=encodeURIComponent(JSON.stringify({...settings,...window.PolyTrackLab?.getWheelWorkerSettings?.(),...(dynamicCourse?{_dynamicCourse:true}:{})}));}
+      if(physics){target.pathname=target.pathname.replace(/simulation_worker\.bundle\.js$/,'lab-physics-worker.js');target.searchParams.set('lab','1.11.0');target.hash=encodeURIComponent(JSON.stringify({...settings,...window.PolyTrackLab?.getWheelWorkerSettings?.(),...(dynamicCourse?{_dynamicCourse:true}:{})}));}
       super(physics?target.href:url,options);
       this.labPhysicsURL=physics?target.href:null;this.labWorkerOptions=options;this.labReplacement=null;this.labInitMessage=null;
       if(physics){workers.add(this);if(dynamicCourse)courseWorkers.set(this,{...settings});this.addEventListener?.('message',event=>{if(event.data?.labReplayError)window.dispatchEvent(new CustomEvent('polytrack-lab-replay-error',{detail:{message:event.data.message}}));});this.postMessage({labPhysics:true,boost:boostHeld||wheelBoost,handbrake:handbrakeHeld||wheelSlide,jumpSequence});}

@@ -99,7 +99,7 @@ await assert.rejects(lab.getWeeklyTrack(true),/No current weekly/);
 await assert.rejects(api.loadTrackCodeFromUrl('https://evil.example/private'),/not permitted/);
 const bundleRoot=new URL('../',import.meta.url);
 const actualCatalog=JSON.parse(fs.readFileSync(new URL('extra-tracks/catalog.json',bundleRoot),'utf8'));
-assert.equal(actualCatalog.length,263);
+assert.equal(actualCatalog.length,267);
 for(const track of actualCatalog){
   assert.ok(fs.existsSync(new URL(track.trackPath,bundleRoot)),track.trackPath);
   if(track.thumbnailUrl)assert.ok(fs.existsSync(new URL(track.thumbnailUrl,bundleRoot)),track.thumbnailUrl);
@@ -120,6 +120,6 @@ assert.equal(saveCount,2);
 launchLab.attachRuntime({parseTrack:()=>({trackMetadata:{},trackData:{getId:()=> 'wrong'}}),playTrack:()=>assert.fail('Mismatched identity must not launch')});
 await assert.rejects(launchLab.playExtraTrack(entry),/identity/);
 console.log('PASS: local finish persistence, reload, profile separation, personal attribution, id collisions, corrupt storage, quota fallback, read-only weekly fallback and expiry.');
-console.log('PASS: all 263 extra tracks and thumbnails present, launch routes parsed track, mismatched identity rejected.');
+console.log('PASS: all 267 extra tracks and thumbnails present, launch routes parsed track, mismatched identity rejected.');
 
 

@@ -2363,10 +2363,10 @@
       "category": "extra",
       "onlyVerified": false,
       "status": "available",
-      "total": 47,
+      "total": 49,
       "path": "26c993731d150bd266ddc5d889f450ba5154ae273b7a8211870b75f5c536ca27.json",
-      "capturedAt": "2026-11-06T05:49:29.131Z",
-      "refreshStatus": "blocked"
+      "capturedAt": "2026-12-06T01:14:49.877Z",
+      "refreshStatus": "refreshed"
     },
     {
       "trackId": "f67d93f9f424e624b4fc02a9558987c10e03ad222a7b3af370f9be5a31a34695",
@@ -2429,10 +2429,10 @@
       "category": "extra",
       "onlyVerified": false,
       "status": "available",
-      "total": 42,
+      "total": 46,
       "path": "552e97c216d810de6e69dc7c848043ffbd764963966aa5eda477c20a9c0a4cae.json",
-      "capturedAt": "2026-11-06T05:49:50.263Z",
-      "refreshStatus": "blocked"
+      "capturedAt": "2026-12-06T01:14:48.662Z",
+      "refreshStatus": "refreshed"
     },
     {
       "trackId": "5cbda5eb8798ec038ce290209adbe696510e5f1a211d2f76c73e7478e03ada79",
@@ -2528,10 +2528,10 @@
       "category": "extra",
       "onlyVerified": false,
       "status": "available",
-      "total": 58,
+      "total": 60,
       "path": "a0ac2be902274e96679c4c6e6c39330f196bead27cc022e07c6e3cab9be15861.json",
-      "capturedAt": "2026-11-06T05:50:27.555Z",
-      "refreshStatus": "blocked"
+      "capturedAt": "2026-12-06T01:14:58.347Z",
+      "refreshStatus": "refreshed"
     },
     {
       "trackId": "e67a52442d59b9d8da11aca18ace58304af61c9ed6f38aeeef5a98df110c404e",
@@ -3854,9 +3854,42 @@
       "refreshStatus": "refreshed"
     },
     {
+      "trackId": "b978a8ebb3d822bfcafa592234bfe65d6f09181038a07230ef9acfc17151a22f",
+      "name": "Magician's Residence",
+      "category": "extra",
+      "onlyVerified": false,
+      "status": "available",
+      "total": 29574,
+      "path": "b978a8ebb3d822bfcafa592234bfe65d6f09181038a07230ef9acfc17151a22f.json",
+      "capturedAt": "2026-12-06T01:14:57.306Z",
+      "refreshStatus": "refreshed"
+    },
+    {
+      "trackId": "99fe53184c661a29a6b9125af16897c54c6ce228df05b22b8f3cd504ff9e8b37",
+      "name": "Uplink⛐Error",
+      "category": "extra",
+      "onlyVerified": false,
+      "status": "available",
+      "total": 37213,
+      "path": "99fe53184c661a29a6b9125af16897c54c6ce228df05b22b8f3cd504ff9e8b37.json",
+      "capturedAt": "2026-12-06T01:15:14.236Z",
+      "refreshStatus": "refreshed"
+    },
+    {
+      "trackId": "01c22a52c55af8b7efc1a72583d8fe6220dc7800d32518be04f11f8ea565a3ca",
+      "name": "Phantom Imperium",
+      "category": "extra",
+      "onlyVerified": false,
+      "status": "available",
+      "total": 22648,
+      "path": "01c22a52c55af8b7efc1a72583d8fe6220dc7800d32518be04f11f8ea565a3ca.json",
+      "capturedAt": "2026-12-06T01:15:15.435Z",
+      "refreshStatus": "refreshed"
+    },
+    {
       "trackId": "b001c197c264cec633dc4a88705ab0f6c1eaaba718da43e7adfe12177c7d35b5",
       "name": "Pickle Virus",
-      "category": "weekly",
+      "category": "extra",
       "onlyVerified": false,
       "status": "available",
       "total": 17037,
@@ -3899,5 +3932,5 @@
     }
   ],
   "lastIncrementalCaptureAt": "2026-12-05T03:48:45.108Z",
-  "lastRefreshAuditAt": "2026-12-05T05:00:35.128Z"
+  "lastRefreshAuditAt": "2026-12-06T01:15:40.563Z"
 }

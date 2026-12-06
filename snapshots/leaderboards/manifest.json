@@ -2,9 +2,9 @@
   "schemaVersion": 1,
   "physics": "stock",
   "capturedAt": "2026-12-05T04:08:13.049Z",
-  "requested": 354,
-  "captured": 351,
-  "failed": 3,
+  "requested": 357,
+  "captured": 357,
+  "failed": 0,
   "tracks": [
     "5803f9e963625804e3de3246d043dc7dde847aa32e991f7f7326b0453f1fa038",
     "7eac4fee1111152cfba4d3737410264ca0f22c7f5a2211e79f0099589b8b48c0",
@@ -220,11 +220,13 @@
     "fcd1523d50dd035618ee72f3e2655ede21a0338a2319e630605dd0cc64c184e4",
     "09d4c14b7ececd26b9efcf147e9b9e922cf9bf7bdc53d7d4884348d4deeb94a7",
     "2571d9e912e9f4595e1c1e6f96a420d0cf78406950f26be06fb20c4cedd21cc1",
+    "26c993731d150bd266ddc5d889f450ba5154ae273b7a8211870b75f5c536ca27",
     "f67d93f9f424e624b4fc02a9558987c10e03ad222a7b3af370f9be5a31a34695",
     "4e7518b66c297172994a37bf859d7abb1b5c4335a930ac6d758b703ddacdf000",
     "9f419563d6cdde1bfbe07ac720c195296b26db2b0802dec395f401cac9674849",
     "47111746eda57a07f404bdabc24233b3bbd066e9f8348d56d57a7e2131d6a8e8",
     "7a5ef8b70315fbf7eaa67bf28f3e3b4ae32e95bb2dcb813aa00b1e7c9ee187d7",
+    "552e97c216d810de6e69dc7c848043ffbd764963966aa5eda477c20a9c0a4cae",
     "5cbda5eb8798ec038ce290209adbe696510e5f1a211d2f76c73e7478e03ada79",
     "c808b01bf99ace3e7330b07349cf0f9955129491d6b0ab87f394ff51df63fd8c",
     "0d832c9f23339a27c86fc8e52e7c1e66613f949ae862098db577e3b4dddf5469",
@@ -233,6 +235,7 @@
     "602faeb5d162d0b4a36fc4df15209b0f61a295beb6a4655f173823a547a4ef03",
     "57287cee7b796e16239fb6d6ac5a82c07b7b3617256511d0d1f879b2b861f364",
     "10c8ee69bf009c7db6a135379ac63c7b707838cd8b7756b311fc2ed53e5d08e3",
+    "a0ac2be902274e96679c4c6e6c39330f196bead27cc022e07c6e3cab9be15861",
     "e67a52442d59b9d8da11aca18ace58304af61c9ed6f38aeeef5a98df110c404e",
     "2ae763a95555c0f99d4493448e1d6b06992348bf672495a97ab9b0a0bcd23453",
     "22aae7e5a1d64fa0cd7b8c238a60a85a9d29b204fb14256e6fa6935629563498",
@@ -353,36 +356,16 @@
     "60e247f90d43ecaa8b56a4677307094ab0259f36151af23e09fdc824741d3e48",
     "7febc1003fa4afd5a79b917619abf8771a6caad0ad16a0383582a6a364544fb7",
     "1d496526b5ae956596d1988e4f205ba00708718cbb376c3ed39e11a33ba4a679",
+    "b978a8ebb3d822bfcafa592234bfe65d6f09181038a07230ef9acfc17151a22f",
+    "99fe53184c661a29a6b9125af16897c54c6ce228df05b22b8f3cd504ff9e8b37",
+    "01c22a52c55af8b7efc1a72583d8fe6220dc7800d32518be04f11f8ea565a3ca",
     "b001c197c264cec633dc4a88705ab0f6c1eaaba718da43e7adfe12177c7d35b5",
     "fb769ac2ea77e8f19a21a9dd3071742f2342bd49c41e4748d7e8c7903d4f0778",
     "82f859b7fde28e8b2fc55caceb3289adaac9432e0e3bdce8de39f6cd99da3650",
     "dfcdc5ee1d27ece87ee65a36075439b3a7148d06b67fbcf6c352897e98d884b7"
   ],
-  "failures": [
-    {
-      "trackId": "26c993731d150bd266ddc5d889f450ba5154ae273b7a8211870b75f5c536ca27",
-      "error": "Invalid public leaderboard total",
-      "status": "blocked",
-      "retainedCapturedAt": "2026-11-06T05:49:29.131Z"
-    },
-    {
-      "trackId": "552e97c216d810de6e69dc7c848043ffbd764963966aa5eda477c20a9c0a4cae",
-      "error": "Invalid public leaderboard total",
-      "status": "blocked",
-      "retainedCapturedAt": "2026-11-06T05:49:50.263Z"
-    },
-    {
-      "trackId": "a0ac2be902274e96679c4c6e6c39330f196bead27cc022e07c6e3cab9be15861",
-      "error": "Invalid public leaderboard total",
-      "status": "blocked",
-      "retainedCapturedAt": "2026-11-06T05:50:27.555Z"
-    }
-  ],
+  "failures": [],
   "audit": "../refresh-audit.json",
-  "refreshComplete": false,
-  "staleIds": [
-    "26c993731d150bd266ddc5d889f450ba5154ae273b7a8211870b75f5c536ca27",
-    "552e97c216d810de6e69dc7c848043ffbd764963966aa5eda477c20a9c0a4cae",
-    "a0ac2be902274e96679c4c6e6c39330f196bead27cc022e07c6e3cab9be15861"
-  ]
+  "refreshComplete": true,
+  "staleIds": []
 }

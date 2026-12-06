@@ -1,14 +1,14 @@
 {
   "schemaVersion": 1,
   "startedAt": "2026-12-05T04:08:13.049Z",
-  "attemptStartedAt": "2026-12-05T04:47:06.803Z",
+  "attemptStartedAt": "2026-12-06T01:16:44.928Z",
   "weeklySource": {
     "kind": "Dated official Ranked selection mirror",
     "url": "https://raw.githubusercontent.com/StaticQuasar931/PolyTrack-0.6.3-Ranked/main/events/kodub/current.json",
     "trackId": "b001c197c264cec633dc4a88705ab0f6c1eaaba718da43e7adfe12177c7d35b5",
     "capturedAt": "2026-12-02T15:58:09.785Z",
     "endTime": "2026-12-06T20:00:00.000Z",
-    "checkedAt": "2026-12-05T04:47:07.600Z",
+    "checkedAt": "2026-12-06T01:16:45.649Z",
     "liveEndpointError": "HTTP 403"
   },
   "inventory": [
@@ -2113,9 +2113,27 @@
       "onlyVerified": false
     },
     {
+      "trackId": "b978a8ebb3d822bfcafa592234bfe65d6f09181038a07230ef9acfc17151a22f",
+      "name": "Magician's Residence",
+      "category": "extra",
+      "onlyVerified": false
+    },
+    {
+      "trackId": "99fe53184c661a29a6b9125af16897c54c6ce228df05b22b8f3cd504ff9e8b37",
+      "name": "Uplink⛐Error",
+      "category": "extra",
+      "onlyVerified": false
+    },
+    {
+      "trackId": "01c22a52c55af8b7efc1a72583d8fe6220dc7800d32518be04f11f8ea565a3ca",
+      "name": "Phantom Imperium",
+      "category": "extra",
+      "onlyVerified": false
+    },
+    {
       "trackId": "b001c197c264cec633dc4a88705ab0f6c1eaaba718da43e7adfe12177c7d35b5",
       "name": "Pickle Virus",
-      "category": "weekly",
+      "category": "extra",
       "onlyVerified": false
     },
     {
@@ -2137,7 +2155,7 @@
       "onlyVerified": false
     }
   ],
-  "inventoryCount": 354,
+  "inventoryCount": 357,
   "tracks": [
     {
       "trackId": "5803f9e963625804e3de3246d043dc7dde847aa32e991f7f7326b0453f1fa038",
@@ -4926,10 +4944,13 @@
       "name": "Kackiest Kacky #27",
       "category": "extra",
       "onlyVerified": false,
-      "status": "blocked",
-      "error": "Invalid public leaderboard total",
-      "errorStage": "leaderboard",
-      "retainedCapturedAt": "2026-11-06T05:49:29.131Z"
+      "path": "26c993731d150bd266ddc5d889f450ba5154ae273b7a8211870b75f5c536ca27.json",
+      "status": "refreshed",
+      "entries": 49,
+      "playable": 49,
+      "unavailable": 0,
+      "missing": 0,
+      "capturedAt": "2026-12-06T01:14:49.877Z"
     },
     {
       "trackId": "f67d93f9f424e624b4fc02a9558987c10e03ad222a7b3af370f9be5a31a34695",
@@ -5001,10 +5022,13 @@
       "name": "Kackiest Kacky #33",
       "category": "extra",
       "onlyVerified": false,
-      "status": "blocked",
-      "error": "Invalid public leaderboard total",
-      "errorStage": "leaderboard",
-      "retainedCapturedAt": "2026-11-06T05:49:50.263Z"
+      "path": "552e97c216d810de6e69dc7c848043ffbd764963966aa5eda477c20a9c0a4cae.json",
+      "status": "refreshed",
+      "entries": 46,
+      "playable": 46,
+      "unavailable": 0,
+      "missing": 0,
+      "capturedAt": "2026-12-06T01:14:48.662Z"
     },
     {
       "trackId": "5cbda5eb8798ec038ce290209adbe696510e5f1a211d2f76c73e7478e03ada79",
@@ -5115,10 +5139,13 @@
       "name": "Kackiest Kacky #43",
       "category": "extra",
       "onlyVerified": false,
-      "status": "blocked",
-      "error": "Invalid public leaderboard total",
-      "errorStage": "leaderboard",
-      "retainedCapturedAt": "2026-11-06T05:50:27.555Z"
+      "path": "a0ac2be902274e96679c4c6e6c39330f196bead27cc022e07c6e3cab9be15861.json",
+      "status": "refreshed",
+      "entries": 60,
+      "playable": 60,
+      "unavailable": 0,
+      "missing": 0,
+      "capturedAt": "2026-12-06T01:14:58.347Z"
     },
     {
       "trackId": "e67a52442d59b9d8da11aca18ace58304af61c9ed6f38aeeef5a98df110c404e",
@@ -6681,6 +6708,45 @@
       "capturedAt": "2026-12-05T04:44:49.567Z"
     },
     {
+      "trackId": "b978a8ebb3d822bfcafa592234bfe65d6f09181038a07230ef9acfc17151a22f",
+      "name": "Magician's Residence",
+      "category": "extra",
+      "onlyVerified": false,
+      "path": "b978a8ebb3d822bfcafa592234bfe65d6f09181038a07230ef9acfc17151a22f.json",
+      "status": "refreshed",
+      "entries": 100,
+      "playable": 100,
+      "unavailable": 0,
+      "missing": 0,
+      "capturedAt": "2026-12-06T01:14:57.306Z"
+    },
+    {
+      "trackId": "99fe53184c661a29a6b9125af16897c54c6ce228df05b22b8f3cd504ff9e8b37",
+      "name": "Uplink⛐Error",
+      "category": "extra",
+      "onlyVerified": false,
+      "path": "99fe53184c661a29a6b9125af16897c54c6ce228df05b22b8f3cd504ff9e8b37.json",
+      "status": "refreshed",
+      "entries": 100,
+      "playable": 100,
+      "unavailable": 0,
+      "missing": 0,
+      "capturedAt": "2026-12-06T01:15:14.236Z"
+    },
+    {
+      "trackId": "01c22a52c55af8b7efc1a72583d8fe6220dc7800d32518be04f11f8ea565a3ca",
+      "name": "Phantom Imperium",
+      "category": "extra",
+      "onlyVerified": false,
+      "path": "01c22a52c55af8b7efc1a72583d8fe6220dc7800d32518be04f11f8ea565a3ca.json",
+      "status": "refreshed",
+      "entries": 100,
+      "playable": 100,
+      "unavailable": 0,
+      "missing": 0,
+      "capturedAt": "2026-12-06T01:15:15.435Z"
+    },
+    {
       "trackId": "b001c197c264cec633dc4a88705ab0f6c1eaaba718da43e7adfe12177c7d35b5",
       "name": "Pickle Virus",
       "category": "weekly",
@@ -6734,17 +6800,13 @@
     }
   ],
   "counts": {
-    "refreshed": 344,
+    "refreshed": 350,
     "empty": 7,
     "unsupported": 0,
-    "blocked": 3,
+    "blocked": 0,
     "pending": 0
   },
-  "staleIds": [
-    "26c993731d150bd266ddc5d889f450ba5154ae273b7a8211870b75f5c536ca27",
-    "552e97c216d810de6e69dc7c848043ffbd764963966aa5eda477c20a9c0a4cae",
-    "a0ac2be902274e96679c4c6e6c39330f196bead27cc022e07c6e3cab9be15861"
-  ],
-  "finishedAt": "2026-12-05T05:00:36.159Z",
-  "refreshComplete": false
+  "staleIds": [],
+  "finishedAt": "2026-12-06T01:16:45.668Z",
+  "refreshComplete": true
 }

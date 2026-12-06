@@ -25,6 +25,7 @@
   async function replayFile(trackId){if(!cache.has(trackId)){const work=async()=>{const r=await fetch(`snapshots/replays/${trackId}.json`,{cache:'no-cache',signal:globalThis.AbortSignal?.timeout?.(12000)});if(!r.ok){cache.delete(trackId);return null;}if(Number(r.headers?.get?.('content-length'))>=20000000)throw Error('Replay file exceeds the size limit.');const text=await r.text();if(text.length>=20000000)throw Error('Replay file exceeds the size limit.');const v=JSON.parse(text);if(v.trackId!==trackId||v.physics!=='stock'||!Array.isArray(v.entries))throw Error('Invalid replay capture.');return v;};cache.set(trackId,(lab.runGhostTask?lab.runGhostTask(work):work()).catch(error=>{cache.delete(trackId);throw error;}));while(cache.size>4)cache.delete(cache.keys().next().value);}return cache.get(trackId);}
   lab.getPublicReplayCapture=replayFile;
   lab.playPublicSelection=async(trackId,entries,mode='watch')=>{
+    if(lab.requestGhostParty&&Array.isArray(entries)&&entries.length&&!await lab.requestGhostParty(trackId,entries.length))return;
     if(!['watch','race'].includes(mode)||!Array.isArray(entries)||!entries.length||entries.length>(lab.getGhostLimit?.(trackId)||10))throw Error('Select ghosts within the enabled race limit.');
     const capture=await replayFile(trackId);
     const rows=entries.map(entry=>capture?.entries.find(row=>row.rank===entry.rank&&row.nickname===entry.nickname&&row.timeMs===entry.timeMs&&row.status==='available'));
@@ -56,6 +57,7 @@
       else if(pending.type==='local-race'){const record=lab.getLocalRun?.(pending.runId,pending.trackId)||lab.getTrackExperiments(pending.trackId).find(r=>r.runId===pending.runId);const replay=record&&lab.getLocalReplay(record);if(!replay)throw Error('The saved recording is unavailable.');lab.markTrackStarting?.();await lab.raceTrackCode(pending.code,[replay],pending.trackId);}
       else if(pending.type==='public-watch'){const row=(await replayFile(pending.trackId))?.entries.find(r=>r.rank===pending.rank&&r.nickname===pending.nickname&&r.timeMs===pending.timeMs&&r.recordingId===pending.recordingId&&r.status==='available');if(!row)throw Error('The original-physics replay is unavailable or the public capture changed.');await lab.watchTrackCode(pending.code,[lab.decodePublicReplay(row)],pending.trackId);}
       else if(pending.type==='public-selection'){
+        if(lab.requestGhostParty&&Array.isArray(pending.entries)&&pending.entries.length&&!await lab.requestGhostParty(pending.trackId,pending.entries.length))return;
         if(!['watch','race'].includes(pending.mode)||!Array.isArray(pending.entries)||!pending.entries.length||pending.entries.length>(lab.getGhostLimit?.(pending.trackId)||10))throw Error('Invalid saved ghost selection.');
         const capture=await replayFile(pending.trackId),rows=pending.entries.map(entry=>capture?.entries.find(row=>row.rank===entry.rank&&row.nickname===entry.nickname&&row.timeMs===entry.timeMs&&row.recordingId===entry.recordingId&&row.status==='available'));
         if(rows.some(row=>!row))throw Error('A selected recording is unavailable or the capture changed.');

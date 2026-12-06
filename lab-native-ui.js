@@ -40,11 +40,11 @@
     const button=document.createElement('button');button.type='button';button.className='button';
     const title=document.createElement('div');title.className='track-title';const name=document.createElement('p');name.textContent='Extra Tracks';title.append(name);
     const icon=document.createElement('img');icon.className='thumbnail';icon.src='images/extra-tracks.svg';icon.alt='';
-    const count=document.createElement('div');count.className='record';count.textContent='263 tracks';
+    const count=document.createElement('div');count.className='record';count.textContent='Track library';lab.getExtraTracks().then(rows=>{count.textContent=rows.length+' tracks';});
     button.append(title,icon,count);card.append(button);wrapper.prepend(card);
     button.addEventListener('click',async()=>{
       button.disabled=true;count.textContent='Opening track library…';
-      try{await lab.openExtraTracks();count.textContent='263 tracks';}
+      try{await lab.openExtraTracks();count.textContent=(await lab.getExtraTracks()).length+' tracks';}
       catch(error){count.textContent=error.message||'Could not open tracks. Try again.';}
       finally{button.disabled=false;}
     });
@@ -54,7 +54,7 @@
     if(!ui.querySelector('.settings-menu-ui,.setting')){const signature=JSON.stringify(lab.getNativeReservedBindingCodes?.()||[]);if(signature!==bindingSignature){bindingSignature=signature;try{lab.reconcileBindings?.();}catch(error){lab.bindingNotice=error.message;}}}
     const menu=ui.querySelector(':scope > .menu-ui');
     const home=menu?ensureHome(menu):false;
-    if(menu){ensureExtra(menu);ensureRunway(menu);ensureRolling(menu);ensureRunwayDemo();}
+    if(menu){ensureExtra(menu);lab.ensureFeaturedTracks?.(menu);ensureRunway(menu);ensureRolling(menu);ensureRunwayDemo();}
     for(const weekly of ui.querySelectorAll('.track-of-the-week'))if(!weekly.querySelector('.lab-weekly-source')){
       const source=document.createElement('span');source.className='lab-weekly-source';source.textContent=lab.weeklyStatus?.source==='live'?'Live Kodub selection':'Saved Kodub selection';weekly.append(source);
     }

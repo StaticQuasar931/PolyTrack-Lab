@@ -1,41 +1,44 @@
-# PolyTrack Lab release review
+# PolyTrack Lab 1.11 review
 
-Version 1.10.0. Reviewed December 4, 2026 (America/Los_Angeles). Lab only. Ranked and Frostline were not edited. No subagents or physics/records rewrite.
+Reviewed December 5, 2026 (America/Los_Angeles). Lab only. No Ranked or Frostline edits, subagents, engine physics rewrite, record migration, or wheel-binding changes.
 
-## Ghost Party: verified in the real browser
+## Ghost Party without a fixed cap
 
-- Ordinary limit remains 10. Selecting #11 opens an explicit Ghost Party opt-in with a CPU/GPU/memory performance note. Cancel retains ten. Advertised cap is 12, enforced at selection, pending selection and launch validation. Switching back to normal trims selection to ten. Opt-in is per track and session; new sessions default to ten.
-- Actual UI selection and Race selected passed for 10, 11 and 12 distinct verified playable Summer 1 recordings. All races included actual keyboard driving and restart with a non-default player setup. Selecting #13 was rejected.
-- Evidence comes from the actual native race ghost list, distinct rendered-car object identities, distinct recording IDs, replay-frame advancement and XYZ movement. Minimum measured movement per ghost was 24.953 m (10), 20.544 m (11), and 20.573 m (12); minimum replay-frame advancement was 801, 672, and 651 respectively. Every ghost retained stock/Original physics while the custom player settings were unchanged.
-- A real cached playback-state bug discovered by the sequential race test was fixed: decoded immutable templates are reused, but every launch gets fresh native playback instances. Selected replay download/validation and decoding are limited to two concurrent tasks. Capture cache holds four tracks and decoded cache holds 32 templates. Unselected recordings are not decoded for a race.
-- Missing/unavailable replays have readable labels and cannot be selected. An actual browser 404 fixture left the board responsive, showed No replay, and disabled launch. Capture requests have a timeout and failed cache entries can retry.
-- Reproducible browser callback: tests/ghost-party.browser.js. Local evidence, outside the repository: output/playwright/ghost-party-proof.json and ghost-party-10.png, ghost-party-11.png, ghost-party-12.png under the Codex workspace. No physical wheel or touch testing was performed.
+Ordinary races remain at ten until explicit opt-in. Selection warns when going past 10, 20, 40, 50, 100, and every further 50. Bulk selection presents the warning for the highest crossed milestone. Cancel preserves the selection. Use normal limit restores ten. Consent is per track and session. There is no fixed Ghost Party car cap; available recordings and browser resources still determine what can actually be raced. Each saved Kodub Top 100 board naturally contains at most 100 recordings, independent of the race limit.
 
-## Full public board inventory and partial refresh
+Add 10 and Select available reduce repetitive selection. Missing/unsupported recordings are excluded. Direct and resumed public selection launches use the same consent, validation and bounded decode path. Native launch validators use the selected mode's dynamic limit; the ten distinct physics-engine-group safeguard is unchanged and is not a car count. Original ghosts all share an untouched Original simulation group.
 
-**351 of 354 boards refreshed successfully: 344 populated and 7 legitimately empty. Three remain stale. This data refresh is partial, not complete.**
+**Real browser races passed at 10, 20 and 100 distinct ghosts**, with keyboard driving and restart. All measured ghosts had unique recording IDs and native rendered-car identities, advancing native replay frames and XYZ positions. All used stock/Original physics, while the player retained acceleration 3, braking 2, speed cap 2, and car scale 0.5.
 
-Exact-ID inventory: official 17, community 70, extra 263, weekly 1, custom 3. IDs are deduplicated from the full current public Lab catalog, including native built-in tracks. User imports/private player data are not collected.
+| Race | Distinct moving ghosts | Minimum frame advance | Minimum movement |
+| --- | --- | --- | --- |
+| 10 | 10 | 354 | 8.941 m |
+| 20 | 20 | 2544 | 67.862 m |
+| 100 | 100 | 1045 | 22.347 m |
 
-Audit started 2026-12-05T04:08:13.049Z; last attempt finished 2026-12-05T05:00:36.159Z. Every ID has an outcome in snapshots/refresh-audit.json. Manifests and index were validated against all 354 IDs. Validated fresh replay coverage: 26270 playable, 71 unsupported/unavailable, 0 missing. Replay availability is separate from whether current board times were refreshed.
+UI cancellation and milestone approvals were browser-tested. Unit checks include warning boundaries above 100, up to 1,001 requested ghosts. **Driving above 100 is untested. Warnings cannot guarantee against freezes or crashes.** There is no automatic unlimited replay download. Two-task download/decode scheduling, four-track capture cache, 32-template decoded cache, fresh playback instances, timeouts, and visible missing-file failures are retained.
 
-Weekly identity: Pickle Virus, b001c197c264cec633dc4a88705ab0f6c1eaaba718da43e7adfe12177c7d35b5. The live selection endpoint returned HTTP 403 and was not bypassed. An unexpired, dated official Ranked GitHub mirror confirmed this exact ID: https://raw.githubusercontent.com/StaticQuasar931/PolyTrack-0.6.3-Ranked/main/events/kodub/current.json, captured 2026-12-02T15:58:09.785Z, checked 2026-12-05T04:47:07.600Z. This is saved selection metadata, not a live claim; the board has its own fresh capture date.
+Browser callback: tests/ghost-party.browser.js. Local evidence outside the repository: output/playwright/ghost-milestone-proof.json and milestone-race-10.png, milestone-race-20.png, milestone-race-100.png in the Codex workspace. Physical wheel and touch were not tested.
 
-The existing resumable workflow rechecked every board's actual times and replay availability, reusing only valid recordings with matching recording IDs and times. Two workers, global 1200 ms request spacing, ten-record batches. HTTP denial/rate limits are respected, with no probe-around for denied aggregate requests. Successful responses with unsupported car styles retain current times and explicitly mark those individual replays unavailable. Lab runs remain local.
+## Extra Tracks synced to Ranked
 
-### Exact stale exceptions
+267 public catalog entries match source revision 881486b37f793f249434a12a402d5bdf2856a483, checked 2026-12-06T01:14:00.672Z. All required codes and thumbnails are present. New archive entries: Magician's Residence, Uplink⛐Error, Phantom Imperium and Pickle Virus. Imported users' tracks and local saves are untouched.
 
-All three requests returned Invalid public leaderboard total. Validation rejected the inconsistent response and retained the last good capture and its original date. These are not counted as refreshed.
+scripts/sync-extra-tracks.mjs pins the upstream commit, reads only the public Extra Tracks and Kodub asset inventories, strips Ranked/private fields, verifies source Git blob hashes, validates new native-format course identities, and publishes the catalog after successful downloads. Historical weekly assets are mapped to Lab-owned static paths. Denial/rate-limit failures preserve the last good catalog. There are no player, score, Firebase or Ranked event-backend copies.
 
-| Track | Exact track ID | Last good capture (UTC) |
-| --- | --- | --- |
-| Kackiest Kacky #27 | 26c993731d150bd266ddc5d889f450ba5154ae273b7a8211870b75f5c536ca27 | 2026-11-06T05:49:29.131Z |
-| Kackiest Kacky #33 | 552e97c216d810de6e69dc7c848043ffbd764963966aa5eda477c20a9c0a4cae | 2026-11-06T05:49:50.263Z |
-| Kackiest Kacky #43 | a0ac2be902274e96679c4c6e6c39330f196bead27cc022e07c6e3cab9be15861 | 2026-11-06T05:50:27.555Z |
+The existing six-hour workflow now runs the public catalog sync with a five-minute timeout. A failed sync leaves the saved catalog in place. It does not upload Lab runs. Current source and capture time are recorded in extra-tracks/sync-status.json.
 
-Resume checkpoint: snapshots/refresh-audit.json. npm run refresh-all-public -- --continue reattempts only nonfresh IDs; node scripts/validate-public-refresh.mjs --finalize checks inventory, dates and manifest alignment. It must remain refreshComplete:false until every ID has a valid fresh outcome.
+## Full dated board coverage
 
-## Preserved and previously browser-verified fixes
+The resumed capture now covers **357/357 IDs**, with 350 populated boards and 7 legitimately empty boards. No stale, blocked, unsupported-board or pending IDs remain. The three former Kackiest Kacky exceptions (#27, #33, #43) returned valid totals on this retry; no validator was weakened. The three new archive IDs were also captured. Pickle Virus was already indexed as the weekly ID, so 267 catalog entries increase the deduplicated board inventory from 354 to 357.
+
+Capture cycle began 2026-12-05T04:08:13.049Z and finished 2026-12-06T01:16:45.668Z. These are dated saved snapshots, not live boards. Existing good boards retain their actual individual capture dates. Replay coverage: 26725 playable, 71 explicitly unavailable/unsupported car styles, 0 missing. Capture validation checks exact inventory IDs, dates, row/time alignment and manifests. Lab results stay local.
+
+## Casual featured screen
+
+A two-column, Ranked-style featured dialog contains Kodub's weekly selection and Rolling Hills Racer, with original course previews and native play actions. There is no event leaderboard, event scoring or cloud backend. The player's setup is preserved. The screen is reached from Featured tracks in the native track selector and becomes one column on narrow screens. Close, backdrop click and scoped Escape are supported; Escape does not navigate the underlying menu. Existing wheel dialog navigation remains available, without a physical-hardware test claim.
+
+## Preserved prior fixes
 
 - Summer 1 and Summer 2: preview, normal Play, actual acceleration, native restart retained acceleration 3, braking 2, speed cap 2, car size 0.5. No settings-write call occurred during either launch. The reported reset was not reproduced, so no speculative engine fix was made.
 - Summer 1 Watch and Race with the real bundled Original JerrtHu recording retained that custom setup. Actual driving and restart passed. Native mixed-engine regression preserved 3000 Original control steps byte-for-byte alongside the custom player.
@@ -47,22 +50,13 @@ Resume checkpoint: snapshots/refresh-audit.json. npm run refresh-all-public -- -
 - Run status uses Original Physics, Custom Physics or TAS Practice. Original Physics shows no save number; custom status retains its setup name. Existing local/TAS versus snapshot presentation/storage is retained.
 - Exact Rolling Hills Racer code and image came from official Ranked GitHub, not an approximation. Canonical native ID: fb769ac2ea77e8f19a21a9dd3071742f2342bd49c41e4748d7e8c7903d4f0778. Native load and driving passed. Returning to Custom Tracks showed exactly one imported/native card; the built-in card is suppressed when that identity is imported. No Ranked event rules, leaderboard runtime or backend were imported.
 
-## Release checks
+## Checks and scope
 
-- Full npm test passed, including native physics/mixed physics, setups/migration, PB/TAS/replay compatibility, wheel inputs/bindings, network/analytics restrictions, capture validation, server and package-size checks. 354 replay boards matched their displayed times; 26,417 native recordings/car styles validated; 71 unavailable entries were explicit. All 1,911 checked public project files were below 20 MB; largest main.bundle.js was 1,856,062 bytes.
-- New tests cover explicit cap consent, two-task scheduling/cache reuse/failure retry, fresh playback instances, refresh reuse by ID/time, and respecting aggregate HTTP 403 without fallback probing.
-- Read-only native ghost telemetry was added for objective race checks. Existing worker limit of ten distinct replay-physics engine groups is retained; it is not a ghost count, and all Original ghosts share one Original simulation group.
-- Summer 1 custom-setup driving against Original ghosts and restarting passed in the 10/11/12 tests. The reported setup reset was not reproduced, so no speculative reset patch was made.
-- Browser fresh-board Watch spot-check results and deployment verification are recorded below when performed.
+- Full npm test passed: native physics/mixed physics, records/setups/TAS/replay compatibility, wheel controls, network/analytics restrictions, sync validation, server and package sizes. All 357 replay boards aligned with displayed times; 26,725 native recordings/car styles validated and 71 unsupported entries stayed explicit. All 1,947 checked public files were below 20 MB.
+- Focused run-action and Ghost Party tests passed again after adding resumed-selection consent. Syntax and diff checks passed.
+- Music remains a proposal. This pass does not bundle songs, change music playback, or add new car physics.
+- Local preview: http://localhost:8080/ .
 
-## Untouched scope
+Featured browser checks passed: both cards launched and drove while retaining the custom player setup; previews loaded at wide and 390 px layouts; Escape closed without navigating the underlying selector. All 12 archived weekly courses parsed through the native engine with exact catalog identities, including all four new entries. Callback: tests/featured.browser.js. Local evidence: output/playwright/featured-proof.json and featured-wide.png / featured-narrow.png.
 
-Physics tiers, additional mechanics, record-storage redesign, personal Firebase/Ranked backend integration, physical wheel testing and touch testing were not part of this pass. Existing local saves and control bindings are retained.
-
-Local preview: http://localhost:8082/ . Same-origin coexistence preview: http://localhost:8084/lab/ and /ranked/ (read-only).
-
-Pages workflow now also publishes pushes to main, so a tested release does not wait for the scheduled weekly capture or manual dispatch. The existing Pages-enabled check and deployment permissions are retained.
-
-Fresh browser Watch spot-checks passed through actual row selection and Watch selected: Summer 2 (13.988 s), La Infinita (48.184 s; 99 playable, one unavailable), and weekly Pickle Virus (33.592 s; 100 playable). Capture dates matched the fresh files; native replay speed and timer advanced, and player settings stayed unchanged. Summer 1 fresh board also displayed 21.999 s. Evidence: output/playwright/fresh-board-watch-proof.json and fresh-watch screenshots outside the repository.
-
-Incoming automatic weekly-capture commits were merged, retaining their newer December 4 selection metadata for the same exact Pickle Virus ID and immutable assets. Full inventory validation, weekly capture regressions and the final package-size check passed after resolving that metadata-only conflict.
+Additional browser checks passed: backdrop click closed Featured tracks without navigating the underlying menu; the Extra Tracks library opened and searching Magician exposed the newly synced course. Browser input tests used keyboard/mouse automation; physical wheel and touch were not tested.

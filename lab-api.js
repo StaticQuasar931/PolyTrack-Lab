@@ -339,7 +339,7 @@
     if (!runtime?.raceTrack) throw Error('The race is still starting');
     const parsed=parseTrackCode(code,expectedTrackId);runtime.raceTrack(parsed.trackMetadata,parsed.trackData,entries);return parsed;
   };
-  lab.getExtraTracks = () => catalogPromise ||= fetch('extra-tracks/catalog.json', { credentials: 'omit' })
+  lab.getExtraTracks = () => catalogPromise ||= fetch('extra-tracks/catalog.json', { credentials: 'omit', cache: 'no-cache' })
     .then(response => { if (!response.ok) throw Error('Extra track collection could not load'); return response.json(); })
     .then(entries => { if (!Array.isArray(entries)) throw Error('Invalid track collection'); catalog = entries; return catalog; })
     .catch(error => { catalogPromise = null; throw error; });
