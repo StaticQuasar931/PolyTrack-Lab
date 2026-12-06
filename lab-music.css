@@ -265,3 +265,7 @@
 .lab-music-featured strong { margin-inline-end: 4px; }
 .lab-spotify-form > button { margin-inline-end: 8px; }
 .lab-spotify-note { color: #d7e3fa; }
+
+.lab-music-tempo > label:has(select) { display:flex; justify-content:space-between; align-items:center; gap:8px; }
+.lab-spotify-premium img { width:80px; height:80px; object-fit:contain; display:block; margin-bottom:8px; }
+.lab-spotify-premium [hidden] { display:none; }

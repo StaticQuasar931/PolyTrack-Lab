@@ -1,6 +1,11 @@
 # Versioned changelog
 
-Build 1.18.0
+Build 1.19.0
+
+## 1.19.0
+
+- Expanded Tempo Lab with a 3.00× ceiling, response curves, and three presets.
+- Added an opt-in Spotify Premium developer test with a local browser device.
 
 ## 1.18.0
 

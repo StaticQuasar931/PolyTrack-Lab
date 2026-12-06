@@ -28,7 +28,7 @@
   let saved;
   try { saved = JSON.parse(localStorage.getItem(key)); } catch {}
   const volumeDefaults = { volume: 0.5, reactive: false, speedMin: 0.45, speedMax: 1 };
-  const tempoLimit = value => Number.isFinite(value) ? Math.min(1.5, Math.max(1, value)) : 1.25;
+  const tempoLimit = value => Number.isFinite(value) ? Math.min(3, Math.max(1, value)) : 1.25;
   const max = value => Number.isFinite(value) ? Math.min(1, Math.max(0, value)) : 0.5;
   const mode = (value, fallback) => Object.hasOwn(modes, value) ? value : fallback;
   const ids = value => Array.isArray(value) ? value.filter(id => library.has(id)).slice(0, 50) : [];
@@ -49,6 +49,8 @@
     reactive: saved?.reactive === true,
     tempo: saved?.tempo === true,
     tempoMax: tempoLimit(saved?.tempoMax),
+    tempoCeiling: [120,240,360,480].includes(saved?.tempoCeiling) ? saved.tempoCeiling : 240,
+    tempoCurve: ['linear','fast','late'].includes(saved?.tempoCurve) ? saved.tempoCurve : 'linear',
     preservePitch: saved?.preservePitch !== false,
     speedMin: Math.min(speedMin, speedMax),
     speedMax,
@@ -78,7 +80,7 @@
     else audio.volume = value;
   }
   setLevel(0);
-  lab.ownsMusic = () => ownsMusic || spotifyOpen;
+  lab.ownsMusic = () => ownsMusic || spotifyOpen || lab.spotifyPremium?.active() === true;
   lab.setMusicSpeed = kmh => {
     speed = Number.isFinite(kmh) ? Math.abs(kmh) : 0;
     speedAt = performance.now();
@@ -153,6 +155,7 @@
   function start(id) {
     if (!library.has(id)) return;
     ref.stopSpotify?.();
+    lab.spotifyPremium?.disconnect();
     generation++;
     current = id;
     requested = ownsMusic = true;
@@ -164,6 +167,7 @@
     render();
   }
   function next() {
+    if (lab.spotifyPremium?.active()) { void lab.spotifyPremium.command('nextTrack'); return; }
     if (spotifyOpen) return;
     const order = list();
     const id = settings.queue.shift() ?? order[(order.indexOf(current) + 1) % order.length];
@@ -188,10 +192,16 @@
     const now = performance.now();
     const dt = Math.min(0.25, (now - lastTick) / 1000);
     lastTick = now;
-    if (!ownsMusic) return;
+    if (!ownsMusic && !lab.spotifyPremium?.active()) return;
     const scene = document.body?.dataset.labScene;
     const inRace = scene === 'game' || scene === 'replay';
     const kmh = inRace && now - speedAt < 600 ? speed : 0;
+    if (lab.spotifyPremium?.active()) {
+      const fraction = Math.min(1, kmh / 240);
+      const mix = inRace && settings.reactive ? settings.speedMin + (settings.speedMax - settings.speedMin) * fraction : 1;
+      lab.spotifyPremium.setTargetVolume(settings.volume * mix, dt);
+      return;
+    }
     if (inRace) betweenSince = null;
     else betweenSince ??= now;
     if (!inRace || kmh >= 4) stationarySince = now;
@@ -208,7 +218,9 @@
       : 1;
     const target = settings.volume * speedMix * (policy === 'quiet' ? 0.35 : policy === 'pause' ? 0 : 1);
     setLevel(Math.min(settings.volume, level + (target - level) * (1 - Math.exp(-dt / 0.5))));
-    const targetRate = settings.tempo && inRace ? 1 + (settings.tempoMax - 1) * Math.min(1, kmh / 240) : 1;
+    const progress = Math.min(1, kmh / settings.tempoCeiling);
+    const curve = settings.tempoCurve === 'fast' ? Math.sqrt(progress) : settings.tempoCurve === 'late' ? progress ** 2 : progress;
+    const targetRate = settings.tempo && inRace ? 1 + (settings.tempoMax - 1) * curve : 1;
     const difference = targetRate - audio.playbackRate;
     if (Math.abs(difference) > 0.001) audio.playbackRate += difference * (1 - Math.exp(-dt / 0.6));
     else if (difference) audio.playbackRate = targetRate;
@@ -276,11 +288,11 @@
   }
   function refreshTransport() {
     if (ref.mini) {
-      ref.mini.hidden = !settings.mini && !spotifyOpen;
-      const name = spotifyOpen ? 'Spotify' : (ownsMusic && library.get(current)?.title) || 'Music player';
+      ref.mini.hidden = !settings.mini && !spotifyOpen && !lab.spotifyPremium?.active();
+      const name = lab.spotifyPremium?.active() ? lab.spotifyPremium.title() : spotifyOpen ? 'Spotify' : (ownsMusic && library.get(current)?.title) || 'Music player';
       if (ref.miniTitle.textContent !== name) ref.miniTitle.textContent = name;
       ref.miniTitle.setAttribute('aria-label', 'Open music player');
-      const playing = spotifyOpen ? spotifyPlaying : requested;
+      const playing = lab.spotifyPremium?.active() ? lab.spotifyPremium.playing() : spotifyOpen ? spotifyPlaying : requested;
       const action = playing ? 'Pause' : 'Play';
       drawIcon(ref.miniPlay, playing?'pause':'play',spotifyOpen ? action + ' Spotify' : action);
       ref.miniPlay.disabled = spotifyOpen && ref.spotifyPlay?.disabled;
@@ -294,14 +306,16 @@
     const inRace = ['game','replay'].includes(document.body.dataset.labScene);
     updateVolumeReadout(inRace, inRace && performance.now() - speedAt < 600 ? speed : 0);
     const song = library.get(current);
-    const nowPlaying = spotifyOpen ? 'Spotify' : song && ownsMusic ? song.title + ' · ' + song.artist : 'Choose a song or press Play.';
+    const premium = lab.spotifyPremium?.active();
+    const nowPlaying = premium ? lab.spotifyPremium.title() : spotifyOpen ? 'Spotify' : song && ownsMusic ? song.title + ' · ' + song.artist : 'Choose a song or press Play.';
     const action = requested ? 'Pause' : 'Play';
-    const status = spotifyOpen ? spotifyStatus : error || (requested && policy === 'pause' ? 'Auto-paused' : requested ? 'Playing' : ownsMusic ? 'Paused' : 'Original soundtrack');
+    const status = premium ? lab.spotifyPremium.status() : spotifyOpen ? spotifyStatus : error || (requested && policy === 'pause' ? 'Auto-paused' : requested ? 'Playing' : ownsMusic ? 'Paused' : 'Original soundtrack');
     if (ref.now.textContent !== nowPlaying) ref.now.textContent = nowPlaying;
     drawIcon(ref.play,requested?'pause':'play',action);
     ref.syncSpotifyLayout?.();
-    ref.labTransport.hidden = spotifyOpen;
-    ref.position.hidden = spotifyOpen;
+    ref.labTransport.hidden = spotifyOpen || premium;
+    ref.position.hidden = spotifyOpen || premium;
+    ref.dialog.classList.toggle('lab-spotify-premium-active',Boolean(premium));
     ref.original.setAttribute('aria-pressed', String(!lab.ownsMusic()));
     if (ref.status.textContent !== status) ref.status.textContent = status;
   }
@@ -399,6 +413,7 @@
     }
   }
   function togglePlayback() {
+    if (lab.spotifyPremium?.active()) { void lab.spotifyPremium.command('togglePlay'); return; }
     if (spotifyOpen) { spotifyController?.togglePlay?.(); return; }
     if (requested) {
       requested = false;
@@ -454,7 +469,7 @@
     const limit = element('input');
     limit.type = 'range';
     limit.min = '100';
-    limit.max = '150';
+    limit.max = '300';
     limit.step = '5';
     limit.value = String(Math.round(settings.tempoMax * 100));
     limit.setAttribute('aria-label','Maximum playback rate');
@@ -470,8 +485,23 @@
     const readout = element('div','','lab-music-tempo-readout');
     ref.tempoRate = element('span', audio.playbackRate.toFixed(2) + '×');
     readout.append(element('strong','Live playback rate'),ref.tempoRate);
-    panel.append(element('summary','Tempo lab'), element('p','Lab songs only. Playback starts at 1.00× and smoothly reaches the maximum at 240 km/h. Between tracks it returns to 1.00×.'),
-      settingsSwitch('Tempo follows speed','tempo'),field,settingsSwitch('Keep original pitch','preservePitch'),readout);
+    const curve = select('Tempo response', {linear:'Linear',fast:'Early boost',late:'Late boost'}, settings.tempoCurve, value=>settings.tempoCurve=value);
+    const ceiling = select('Speed for maximum tempo', {120:'120 km/h',240:'240 km/h',360:'360 km/h',480:'480 km/h'}, settings.tempoCeiling, value=>settings.tempoCeiling=Number(value));
+    const applyPreset = (rate,response,speed) => {
+      if (!settings.tempo) tempoSwitch.click();
+      Object.assign(settings,{tempoMax:rate,tempoCurve:response,tempoCeiling:speed});
+      limit.value=String(rate*100);
+      curve.querySelector('select').value=response;
+      ceiling.querySelector('select').value=String(speed);
+      showLimit();
+      save();
+    };
+    const presets=element('div','','lab-music-featured');
+    presets.append(button('Cruise',()=>applyPreset(1.25,'linear',240)),button('Turbo',()=>applyPreset(2,'fast',240)),
+      button('Overdrive',()=>applyPreset(3,'late',360)));
+    const tempoSwitch=settingsSwitch('Tempo follows speed','tempo');
+    panel.append(element('summary','Tempo lab'), element('p','Lab songs only. Tempo rises from 1.00× to your limit while driving and eases back between tracks.'),
+      presets,tempoSwitch,field,curve,ceiling,settingsSwitch('Keep original pitch','preservePitch'),readout);
     return panel;
   }
   function buildVolumeSection() {
@@ -561,6 +591,7 @@
     close.title = 'Close music player (Esc)';
     const transport = element('div', '', 'lab-music-actions');
     ref.original = button('Original music', () => {
+      lab.spotifyPremium?.disconnect();
       ref.stopSpotify?.();
       requested = ownsMusic = false;
       generation++;
@@ -754,6 +785,7 @@
         return;
       }
       ref.stopSpotify();
+      lab.spotifyPremium?.disconnect();
       if (!demoUrl) {
         destination.value = settings.spotify = valid;
         save();
@@ -812,6 +844,13 @@
     };
     ref.syncSpotifyLayout = syncSpotifyLayout;
     now.append(spotify);
+    const premium = lab.spotifyPremium?.panel(() => {
+      ref.stopSpotify();
+      requested = ownsMusic = false;
+      generation++;
+      audio.pause();
+    }, refreshTransport);
+    if (premium) now.append(premium);
     const columns=element('div','','lab-music-columns');
     columns.append(libraryPanel,sidebar);
     dialog.append(header,dashboard,columns);
@@ -828,7 +867,11 @@
     if (!ref.dialog.open) { ref.dialog.showModal(); ref.dialog.querySelector('header button').focus(); }
     render();
   };
-  document.addEventListener('DOMContentLoaded', () => { mountMini(); refreshTransport(); });
+  document.addEventListener('DOMContentLoaded', () => {
+    mountMini();
+    refreshTransport();
+    if (lab.spotifyPremium?.returning()) lab.openMusicPlayer();
+  });
   window.addEventListener('keydown', event => {
     if (!event.altKey || event.ctrlKey || event.metaKey || event.target?.closest?.('input,textarea,select,[contenteditable]')) return;
     const open = document.querySelector('dialog[open]');
