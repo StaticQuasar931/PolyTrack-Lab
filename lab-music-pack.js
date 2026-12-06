@@ -175,6 +175,90 @@ window.PolyTrackLabMusicPack = {
       "artist": "Amarent",
       "source": "https://freemusicarchive.org/music/amarent/free-soft-pop/never-let-go/",
       "vocal": true
+    },
+    {
+      "id": "special-forces",
+      "title": "Special Forces",
+      "artist": "1000 Handz (1000Handz.com)",
+      "source": "https://freemusicarchive.org/music/1000-handz/cc-by-free-to-use-drum-bass-instrumentals/special-forces/",
+      "vocal": false
+    },
+    {
+      "id": "devotion-2",
+      "title": "Devotion",
+      "artist": "1000 Handz (1000Handz.com)",
+      "source": "https://freemusicarchive.org/music/1000-handz/cc-by-free-to-use-drum-bass-instrumentals/devotion-2/",
+      "vocal": false
+    },
+    {
+      "id": "the-source",
+      "title": "The Source",
+      "artist": "1000 Handz (1000Handz.com)",
+      "source": "https://freemusicarchive.org/music/1000-handz/cc-by-free-to-use-electronicgaming-instrumentals/the-source/",
+      "vocal": false
+    },
+    {
+      "id": "abundance",
+      "title": "Abundance",
+      "artist": "1000 Handz (1000Handz.com)",
+      "source": "https://freemusicarchive.org/music/1000-handz/cc-by-free-to-use-electronicgaming-instrumentals/abundance/",
+      "vocal": false
+    },
+    {
+      "id": "unlimited",
+      "title": "Unlimited",
+      "artist": "1000 Handz (1000Handz.com)",
+      "source": "https://freemusicarchive.org/music/1000-handz/cc-by-free-to-use-electronicgaming-instrumentals/unlimited/",
+      "vocal": true
+    },
+    {
+      "id": "background-1",
+      "title": "Background",
+      "artist": "1000 Handz (1000Handz.com)",
+      "source": "https://freemusicarchive.org/music/1000-handz/cc-by-free-to-use-dancehouse-instrumentals/background-1/",
+      "vocal": false
+    },
+    {
+      "id": "akai",
+      "title": "Akai",
+      "artist": "1000 Handz (1000Handz.com)",
+      "source": "https://freemusicarchive.org/music/1000-handz/cc-by-free-to-use-dancehouse-instrumentals/akai/",
+      "vocal": false
+    },
+    {
+      "id": "eindhoven",
+      "title": "Eindhoven",
+      "artist": "Amarent",
+      "source": "https://freemusicarchive.org/music/amarent/free-soft-pop/eindhoven/",
+      "vocal": false
+    },
+    {
+      "id": "at-the-heart-of-it-is-just-me-and-you",
+      "title": "At the heart of it is just me and you",
+      "artist": "Amarent",
+      "source": "https://freemusicarchive.org/music/amarent/free-soft-pop/at-the-heart-of-it-is-just-me-and-you/",
+      "vocal": true
+    },
+    {
+      "id": "about-you",
+      "title": "About You",
+      "artist": "Elijah_K",
+      "source": "https://freemusicarchive.org/music/elijah-k/single/about-you/",
+      "vocal": true
+    },
+    {
+      "id": "zeit",
+      "title": "Zeit",
+      "artist": "1st Contact",
+      "source": "https://freemusicarchive.org/music/1st-contact/single/zeit/",
+      "vocal": true
+    },
+    {
+      "id": "signed-and-sealed",
+      "title": "Signed and Sealed",
+      "artist": "Neil Fernandes",
+      "source": "https://freemusicarchive.org/music/neil-fernandes/signed-and-sealed/signed-and-sealed/",
+      "vocal": true
     }
   ],
   "playlists": {
@@ -193,7 +277,12 @@ window.PolyTrackLabMusicPack = {
       "caught-in-the-middle",
       "memories-fade-history-repeats",
       "memories-of-the-70s",
-      "never-let-go"
+      "never-let-go",
+      "unlimited",
+      "at-the-heart-of-it-is-just-me-and-you",
+      "about-you",
+      "zeit",
+      "signed-and-sealed"
     ],
     "Neon Circuit": [
       "fictional",
@@ -218,6 +307,22 @@ window.PolyTrackLabMusicPack = {
       "andy-g-cohen---through-the-lens---09---trophy-endorphins",
       "ulua-beach",
       "andy-g-cohen---worky-worky"
+    ],
+    "Drum & Bass": [
+      "special-forces",
+      "devotion-2",
+      "the-source",
+      "abundance",
+      "unlimited"
+    ],
+    "After Hours": [
+      "background-1",
+      "akai",
+      "eindhoven"
+    ],
+    "Guitar Drive": [
+      "zeit",
+      "signed-and-sealed"
     ]
   }
 };

@@ -1,6 +1,6 @@
 # PolyTrack Lab music credits
 
-These complete recordings are bundled unchanged from the artist's Free Music Archive uploads. Each is licensed under [Creative Commons Attribution 4.0 International](https://creativecommons.org/licenses/by/4.0/). In-game volume adjustment affects playback only. The audio files retain their own license.
+These complete recordings are bundled unchanged from the artist's Free Music Archive uploads. Each is licensed under [Creative Commons Attribution 4.0 International](https://creativecommons.org/licenses/by/4.0/). In-game volume and optional tempo or pitch changes affect playback only. The audio files retain their own license.
 
 | File | Track and artist | Source |
 | --- | --- | --- |
@@ -37,3 +37,15 @@ These complete recordings are bundled unchanged from the artist's Free Music Arc
 | memories-fade-history-repeats.mp3 | Memories Fade, History Repeats by Amarent | [Artist upload](https://freemusicarchive.org/music/amarent/free-soft-pop/memories-fade-history-repeats/) |
 | memories-of-the-70s.mp3 | Memories of the 70s by Amarent | [Artist upload](https://freemusicarchive.org/music/amarent/free-soft-pop/memories-of-the-70s/) |
 | never-let-go.mp3 | Never Let Go by Amarent | [Artist upload](https://freemusicarchive.org/music/amarent/free-soft-pop/never-let-go/) |
+| special-forces.mp3 | Special Forces by 1000 Handz (1000Handz.com) | [Artist upload](https://freemusicarchive.org/music/1000-handz/cc-by-free-to-use-drum-bass-instrumentals/special-forces/) |
+| devotion-2.mp3 | Devotion by 1000 Handz (1000Handz.com) | [Artist upload](https://freemusicarchive.org/music/1000-handz/cc-by-free-to-use-drum-bass-instrumentals/devotion-2/) |
+| the-source.mp3 | The Source by 1000 Handz (1000Handz.com) | [Artist upload](https://freemusicarchive.org/music/1000-handz/cc-by-free-to-use-electronicgaming-instrumentals/the-source/) |
+| abundance.mp3 | Abundance by 1000 Handz (1000Handz.com) | [Artist upload](https://freemusicarchive.org/music/1000-handz/cc-by-free-to-use-electronicgaming-instrumentals/abundance/) |
+| unlimited.mp3 | Unlimited by 1000 Handz (1000Handz.com) | [Artist upload](https://freemusicarchive.org/music/1000-handz/cc-by-free-to-use-electronicgaming-instrumentals/unlimited/) |
+| background-1.mp3 | Background by 1000 Handz (1000Handz.com) | [Artist upload](https://freemusicarchive.org/music/1000-handz/cc-by-free-to-use-dancehouse-instrumentals/background-1/) |
+| akai.mp3 | Akai by 1000 Handz (1000Handz.com) | [Artist upload](https://freemusicarchive.org/music/1000-handz/cc-by-free-to-use-dancehouse-instrumentals/akai/) |
+| eindhoven.mp3 | Eindhoven by Amarent | [Artist upload](https://freemusicarchive.org/music/amarent/free-soft-pop/eindhoven/) |
+| at-the-heart-of-it-is-just-me-and-you.mp3 | At the heart of it is just me and you by Amarent | [Artist upload](https://freemusicarchive.org/music/amarent/free-soft-pop/at-the-heart-of-it-is-just-me-and-you/) |
+| about-you.mp3 | About You by Elijah_K | [Artist upload](https://freemusicarchive.org/music/elijah-k/single/about-you/) |
+| zeit.mp3 | Zeit by 1st Contact | [Artist upload](https://freemusicarchive.org/music/1st-contact/single/zeit/) |
+| signed-and-sealed.mp3 | Signed and Sealed by Neil Fernandes | [Artist upload](https://freemusicarchive.org/music/neil-fernandes/signed-and-sealed/signed-and-sealed/) |

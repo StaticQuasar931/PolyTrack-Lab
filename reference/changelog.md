@@ -1,6 +1,10 @@
 # Versioned changelog
 
-Build 1.17.0
+Build 1.18.0
+
+## 1.18.0
+
+- Added Tempo lab, one-click featured playlists, a Spotify sample playlist, and 12 licensed tracks.
 
 ## 1.17.0
 

@@ -254,3 +254,14 @@
 .lab-music-mini-spotify { grid-template-columns: minmax(0,1fr); width: auto; }
 .lab-music-mini > .button[hidden] { display: none; }
 .lab-music-mini-spotify > .lab-music-mini-title { border: 0; padding-inline: 14px; }
+
+.lab-music-sound { display: grid; gap: 10px; min-width: 0; align-content: start; }
+.lab-spotify-active .lab-music-sound { display: none; }
+.lab-music-tempo { padding: 0 12px 8px; background: #101b39; border: 1px solid #465c86; }
+.lab-music-tempo > p { margin: 0 0 8px; color: #d7e3fa; }
+.lab-music-tempo > label { padding-block: 8px; }
+.lab-music-tempo-readout { display: flex; justify-content: space-between; padding-top: 8px; }
+.lab-music-featured { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.lab-music-featured strong { margin-inline-end: 4px; }
+.lab-spotify-form > button { margin-inline-end: 8px; }
+.lab-spotify-note { color: #d7e3fa; }

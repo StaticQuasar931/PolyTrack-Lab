@@ -1,6 +1,6 @@
 # Tracks, records and features
 
-Build 1.17.0
+Build 1.18.0
 
 ## Tracks and course tools
 

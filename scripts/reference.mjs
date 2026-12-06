@@ -144,7 +144,11 @@ Garage and Editor retain the original tools. Terms & Privacy describes the site�
   music: ['Music player', `Open Music player from home, Settings > Lab settings, Lab Tools, the optional mini player or Alt+M. Inside Physics Lab, choose Open music player near the section links to keep your draft open. Tap Play, a song’s Play button, or Play playlist to start. Original music switches back to the native soundtrack. Audio starts with a user action.
 
 ${table(['Control','Default and behavior'],[
-['Playlist','Race Mix by default. All songs, Race Mix, Vocal hits, Night Drive, Neon Circuit, Scenic Drives and Liked songs are available. Search matches titles and artists in the selected playlist and offers Search all songs when matches exist elsewhere.'],
+['Playlist','Race Mix by default. All songs, Race Mix, Vocal hits, Night Drive, Neon Circuit, Scenic Drives, Speed Test, Drum & Bass, After Hours, Guitar Drive, and Liked songs are available. Search matches titles and artists in the selected playlist and offers Search all songs when matches exist elsewhere.'],
+['Featured playlists','Speed Test, Race Mix and Vocal hits start with one click and use the selected playlist after the existing queue.'],
+['Tempo follows speed','Off by default, in Tempo lab. Lab songs play at 1.00× at 0 km/h and ease to Maximum playback rate by 240 km/h in a run or replay. Between tracks they return to 1.00×.'],
+['Maximum playback rate','1.25× by default, adjustable from 1.00× to 1.50× in 0.05× steps.'],
+['Keep original pitch','On by default. Turn off in Tempo lab to let pitch rise with tempo.'],
 ['Master volume','Visible in Volume. Defaults to 50%, 0–100%. Caps Lab music at all times.'],
 ['Volume follows speed','Off by default. When on, gain rises smoothly from Speed minimum at 0 km/h to Speed maximum at 240 km/h in a track or replay. Between tracks, Master volume and the chosen transition mode apply.'],
 ['Speed minimum / Speed maximum','Defaults are 45% and 100% of Master volume. Each has a 0–100% range, subject to minimum staying at or below maximum. Equal values keep level constant in a race.'],
@@ -159,7 +163,7 @@ ${table(['Control','Default and behavior'],[
 ['Play, Pause, Skip','Alt+P plays or pauses. Alt+N skips. Alt+Up and Alt+Down change master volume by five percentage points. Shortcuts do not intercept typing or another open dialog.']
 ])}
 
-The same song plays through a usual crash or restart, subject to your stopped and between-track policies. A full page reload requires starting playback again. Settings, likes and the queue are saved on this device. Files are hosted with Lab under CC BY 4.0. The library contains 33 tracks, including 8 vocal tracks. Open Spotify under Now Playing, paste a song, album or playlist link, and choose Load Spotify. Press Play inside Spotify, then close the music menu to drive. The Spotify button in the in-race bar reopens the player. Close Spotify player ends the session. Experimental remote controls can send Play/Pause in some browsers. The Lab queue, Skip, Master volume and speed response apply to Lab tracks.
+The same song plays through a usual crash or restart, subject to your stopped and between-track policies. A full page reload requires starting playback again. Settings, likes and the queue are saved on this device. Files are hosted with Lab under CC BY 4.0. The library contains 45 tracks, including 13 vocal tracks. Open Spotify under Now Playing, paste a song, album or playlist link, and choose Load Spotify. Press Play inside Spotify, then close the music menu to drive. The Spotify button in the in-race bar reopens the player. Close Spotify player ends the session. Experimental remote controls can send Play/Pause in some browsers. Try a Spotify playlist loads a public sample. Spotify controls its own volume and playback speed. The Lab queue, Skip, Master volume and speed effects apply to Lab tracks.
 
 | File | Track and artist | Source |
 | --- | --- | --- |
@@ -167,7 +171,11 @@ ${music}
 
 [CC BY 4.0 license](https://creativecommons.org/licenses/by/4.0/)
 `],
-  changelog: ['Versioned changelog', `## 1.17.0
+  changelog: ['Versioned changelog', `## 1.18.0
+
+- Added Tempo lab, one-click featured playlists, a Spotify sample playlist, and 12 licensed tracks.
+
+## 1.17.0
 
 - Simplified Spotify setup and made the direct Spotify player the default.
 - Separated Spotify playback from Lab soundtrack settings.
