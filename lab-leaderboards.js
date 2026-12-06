@@ -202,10 +202,6 @@
       if (snapshot.ranked) {
         const date = new Date(snapshot.capturedAt).toLocaleDateString(undefined,{dateStyle:'medium'});
         const note = make('p','lab-board-note', 'Captured '+date+' · '+snapshot.entries.length+' verified Ranked results. Ranked replays are unavailable in Lab.');
-        const source = make('a','','View published source');
-        source.href = snapshot.sourceUrl;
-        source.target = '_blank';
-        source.rel = 'noopener noreferrer';
         const results = make('ol','lab-public-list');
         results.setAttribute('aria-label','Verified Ranked times');
         for (const entry of snapshot.entries) {
@@ -215,7 +211,7 @@
           results.append(row);
         }
         const summary = make('header','lab-ranked-summary');
-        summary.append(make('strong','', 'Rolling Hills Racer'),note,source);
+        summary.append(make('strong','', 'Rolling Hills Racer'),note);
         const columns = make('div','lab-ranked-columns');
         columns.setAttribute('aria-hidden','true');
         columns.append(make('span','','Rank'),make('span','','Driver'),make('span','','Time'));

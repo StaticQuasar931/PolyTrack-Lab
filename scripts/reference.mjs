@@ -159,7 +159,7 @@ ${table(['Control','Default and behavior'],[
 ['Play, Pause, Skip','Alt+P plays or pauses. Alt+N skips. Alt+Up and Alt+Down change master volume by five percentage points. Shortcuts do not intercept typing or another open dialog.']
 ])}
 
-The same song plays through a usual crash or restart, subject to your stopped and between-track policies. A full page reload requires starting playback again. Settings, likes and the queue are saved on this device. Files are hosted with Lab under CC BY 4.0. The library contains 33 tracks, including 8 vocal tracks. Open Spotify (new tab) launches the external web player in another tab. Listen with Spotify saves a playlist, album or song link locally and opens Spotify’s official player on demand. Use Spotify’s player controls and sign in if prompted. Its player stays open when you close Music player. Stop Spotify player closes it. Playing a Lab song or choosing Original music closes Spotify’s player. Master volume and speed response control Lab tracks. Lab shortcuts and speed-based volume apply to Lab songs.
+The same song plays through a usual crash or restart, subject to your stopped and between-track policies. A full page reload requires starting playback again. Settings, likes and the queue are saved on this device. Files are hosted with Lab under CC BY 4.0. The library contains 33 tracks, including 8 vocal tracks. In Now Playing, paste a song, album, or playlist link, then choose Load in Spotify. Press Play Spotify or choose Use Spotify’s own controls if browser restrictions prevent playback. The in-race bar can reopen either player. Close Music player to drive with the same Spotify session running. Alt+P and the in-race music bar play or pause Spotify. Switch to Lab ends the Spotify session. The Lab queue, Skip, Master volume and speed response are for Lab tracks. Open Spotify (new tab) launches Spotify separately. Lab shortcuts and speed-based volume apply to Lab songs.
 
 | File | Track and artist | Source |
 | --- | --- | --- |
@@ -167,7 +167,12 @@ ${music}
 
 [CC BY 4.0 license](https://creativecommons.org/licenses/by/4.0/)
 `],
-  changelog: ['Versioned changelog', `## 1.15.0
+  changelog: ['Versioned changelog', `## 1.16.0
+
+- Integrated Spotify’s official iFrame controls into Now Playing and the in-race music bar.
+- Increased space for event art and removed the raw Ranked source download link.
+
+## 1.15.0
 
 - Simplified Community Event cards and improved the Rolling Hills Racer reference table.
 - Updated the music player and in-race controls, added cross-playlist search and an opt-in Spotify player with a saved playlist, album or song link.

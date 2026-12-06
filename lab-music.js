@@ -61,7 +61,8 @@
   // One audio element survives native UI replacement, crashes and race resets.
   const audio = new Audio();
   audio.preload = 'none';
-  let spotifyOpen = false;
+  let spotifyOpen = false, spotifyStatus = '', spotifyPlaying = false;
+  let spotifyController;
   let context, gain, current, requested = false, ownsMusic = false, pending = false;
   let speed = 0, speedAt = 0, stationarySince = performance.now(), betweenSince = null, policy = 'keep';
   let level = 0, lastTick = performance.now(), error = '', generation = 0;
@@ -156,6 +157,7 @@
     render();
   }
   function next() {
+    if (spotifyOpen) return;
     const order = list();
     const id = settings.queue.shift() ?? order[(order.indexOf(current) + 1) % order.length];
     save();
@@ -262,23 +264,28 @@
   }
   function refreshTransport() {
     if (ref.mini) {
-      ref.mini.hidden = !settings.mini;
-      const name = library.get(current)?.title || 'Music player';
+      ref.mini.hidden = !settings.mini && !spotifyOpen;
+      const name = spotifyOpen ? 'Spotify · ' + spotifyStatus : (ownsMusic && library.get(current)?.title) || 'Music player';
       if (ref.miniTitle.textContent !== name) ref.miniTitle.textContent = name;
       ref.miniTitle.setAttribute('aria-label', 'Open music player');
-      const action = requested ? 'Pause' : 'Play';
-      drawIcon(ref.miniPlay, requested?'pause':'play',action);
+      const playing = spotifyOpen ? spotifyPlaying : requested;
+      const action = playing ? 'Pause' : 'Play';
+      drawIcon(ref.miniPlay, playing?'pause':'play',spotifyOpen ? action + ' Spotify' : action);
+      ref.miniPlay.disabled = spotifyOpen && ref.spotifyPlay?.disabled;
+      ref.miniSkip.disabled = spotifyOpen;
     }
     if (!ref.dialog) return;
     refreshVolumeControls();
     const inRace = ['game','replay'].includes(document.body.dataset.labScene);
     updateVolumeReadout(inRace, inRace && performance.now() - speedAt < 600 ? speed : 0);
     const song = library.get(current);
-    const nowPlaying = song && ownsMusic ? song.title + ' · ' + song.artist : 'Choose a song or press Play.';
+    const nowPlaying = spotifyOpen ? 'Spotify' : song && ownsMusic ? song.title + ' · ' + song.artist : 'Choose a song or press Play.';
     const action = requested ? 'Pause' : 'Play';
-    const status = spotifyOpen ? 'Spotify player open' : error || (requested && policy === 'pause' ? 'Auto-paused' : requested ? 'Playing' : ownsMusic ? 'Paused' : 'Original soundtrack');
+    const status = spotifyOpen ? spotifyStatus : error || (requested && policy === 'pause' ? 'Auto-paused' : requested ? 'Playing' : ownsMusic ? 'Paused' : 'Original soundtrack');
     if (ref.now.textContent !== nowPlaying) ref.now.textContent = nowPlaying;
     drawIcon(ref.play,requested?'pause':'play',action);
+    ref.labTransport.hidden = spotifyOpen;
+    ref.position.hidden = spotifyOpen;
     ref.original.setAttribute('aria-pressed', String(!lab.ownsMusic()));
     if (ref.status.textContent !== status) ref.status.textContent = status;
   }
@@ -376,7 +383,7 @@
     }
   }
   function togglePlayback() {
-    ref.stopSpotify?.();
+    if (spotifyOpen) { spotifyController?.togglePlay?.(); return; }
     if (requested) {
       requested = false;
       audio.pause();
@@ -401,7 +408,8 @@
     ref.miniTitle = button('Music player', () => lab.openMusicPlayer());
     ref.miniTitle.classList.add('lab-music-mini-title');
     ref.miniPlay = button('Play', togglePlayback);
-    mini.append(ref.miniPlay, ref.miniTitle, iconButton('skip','Skip',next));
+    ref.miniSkip = iconButton('skip','Skip',next);
+    mini.append(ref.miniPlay, ref.miniTitle, ref.miniSkip);
     document.querySelector('.lab-track-tools')?.append(mini);
   }
   function buildVolumeSection() {
@@ -582,7 +590,9 @@
     options.append(behavior, display, shortcuts);
     preferences.append(element('summary', 'Playback settings'), options);
     const now = element('section','','lab-music-now');
-    now.append(element('h3', 'Now playing'), ref.now, transport, position, ref.status);
+    ref.labTransport = transport;
+    ref.position = position;
+    now.append(element('h3', 'Now Playing'), ref.now, ref.status, transport, position);
     const dashboard = element('div', '', 'lab-music-dashboard');
     dashboard.append(now, buildVolumeSection());
     const sidebar = element('aside','','lab-music-sidebar');
@@ -591,62 +601,122 @@
     external.href=settings.spotify || 'https://open.spotify.com/';
     external.target='_blank';
     external.rel='noopener noreferrer';
-    const externalPanel = element('section','','lab-music-external');
+    const spotify = element('section','','lab-music-external');
+    spotify.setAttribute('aria-label','Spotify');
     const destination = element('input');
     destination.type = 'url';
     destination.placeholder = 'https://open.spotify.com/playlist/…';
     destination.value = settings.spotify;
-    const inputLabel = element('label','Spotify playlist, album, or song link');
+    const inputLabel = element('label','Spotify link');
     inputLabel.append(destination);
-    const externalStatus = element('p');
-    externalStatus.setAttribute('role','status');
+    const directions = element('p','In Spotify, choose Share → Copy link on a song, album, or playlist. Paste it here and choose Load in Spotify.');
+    const feedback = element('p');
+    feedback.setAttribute('role','status');
     const player = element('div', '', 'lab-spotify-embed');
-    const spotifyPlay = button('Show Spotify player', () => {
-      if (player.childElementCount) {
-        spotifyOpen = false;
-        player.replaceChildren();
-        spotifyPlay.textContent = 'Show Spotify player';
-        spotifyPlay.setAttribute('aria-expanded','false');
-        refreshTransport();
+    const actions = element('div','','lab-spotify-actions');
+    const play = button('Play Spotify', () => {
+      spotifyController?.togglePlay?.();
+      if (spotifyPlaying) return;
+      const currentPlayer = spotifyFrame;
+      setTimeout(() => {
+        if (spotifyFrame === currentPlayer && !spotifyPlaying)
+          feedback.textContent = 'If audio does not start, choose Use Spotify’s own controls, then press Play inside Spotify.';
+      }, 3500);
+    });
+    ref.spotifyPlay = play;
+    function updateStatus(label, playing = false) {
+      spotifyStatus = label;
+      spotifyPlaying = playing;
+      play.textContent = playing ? 'Pause Spotify' : 'Play Spotify';
+      refreshTransport();
+    }
+    const switchToLab = button('Switch to Lab', () => ref.stopSpotify());
+    const nativeControls = button('Use Spotify’s own controls', () => {
+      const url = settings.spotify;
+      ref.stopSpotify();
+      if (!url) return;
+      spotifyOpen = true;
+      const frame = element('iframe');
+      frame.title = 'Spotify player';
+      frame.allow = 'autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture';
+      frame.src = 'https://open.spotify.com/embed' + new URL(url).pathname;
+      player.append(frame);
+      spotifyFrame = frame;
+      spotifyController = {destroy: () => { frame.remove(); spotifyFrame = undefined; }};
+      actions.hidden = false;
+      play.disabled = true;
+      nativeControls.hidden = true;
+      updateStatus('Use Play inside Spotify');
+    });
+    actions.append(play, switchToLab, nativeControls);
+    actions.hidden = true;
+    ref.stopSpotify = () => {
+      if (!spotifyOpen) return;
+      spotifyOpen = false;
+      spotifyPlaying = false;
+      spotifyController?.destroy();
+      spotifyController = undefined;
+      player.replaceChildren();
+      actions.hidden = true;
+      feedback.textContent = '';
+      refreshTransport();
+    };
+    let spotifyFrame;
+    window.addEventListener('message', event => {
+      if (!spotifyFrame || event.source !== spotifyFrame.contentWindow || event.origin !== 'null') return;
+      const {type, data} = event.data || {};
+      if (type === 'lab-spotify-ready') {
+        play.disabled = false;
+        updateStatus('Ready · press Play to start');
+      } else if (type === 'lab-spotify-started') {
+        updateStatus('Playing', true);
+      } else if (type === 'lab-spotify-update' && typeof data?.isPaused === 'boolean') {
+        updateStatus(data.isBuffering ? 'Buffering…' : data.isPaused ? 'Paused · press Play to resume' : 'Playing', !data.isPaused);
+      } else if (type === 'lab-spotify-error') {
+        updateStatus('Could not load Spotify');
+        feedback.textContent = 'Try Load in Spotify again, or use Open Spotify (new tab).';
+      }
+    });
+    function connect() {
+      const valid = spotifyDestination(destination.value.trim());
+      if (!valid) {
+        feedback.textContent = 'Paste a Spotify song, album, or playlist link from open.spotify.com.';
+        destination.focus();
         return;
       }
+      ref.stopSpotify();
+      destination.value = settings.spotify = valid;
+      external.href = valid;
+      save();
       requested = ownsMusic = false;
       generation++;
       audio.pause();
       error = '';
       spotifyOpen = true;
-      render();
+      actions.hidden = false;
+      play.disabled = true;
+      nativeControls.hidden = false;
+      updateStatus('Connecting…');
       const frame = element('iframe');
       frame.title = 'Spotify player';
-      frame.allow = 'autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture';
-      frame.src = 'https://open.spotify.com/embed' + new URL(settings.spotify).pathname.replace(/\/$/, '');
-      player.append(frame);
-      spotifyPlay.textContent = 'Stop Spotify player';
-      spotifyPlay.setAttribute('aria-expanded','true');
+      frame.setAttribute('sandbox','allow-scripts allow-popups allow-popups-to-escape-sandbox');
+      frame.allow = "autoplay *; encrypted-media *";
+      frame.src = 'lab-spotify.html#' + encodeURIComponent(valid);
+      spotifyFrame = frame;
+      spotifyController = {
+        togglePlay: () => frame.contentWindow?.postMessage({type:'lab-spotify-toggle'}, '*'),
+        destroy: () => { frame.remove(); spotifyFrame = undefined; }
+      };
+      player.replaceChildren(frame);
+    }
+    const load = button('Load in Spotify', connect);
+    destination.addEventListener('keydown', event => {
+      if(event.key !== 'Enter') return;
+      event.preventDefault();
+      void connect();
     });
-    ref.stopSpotify = () => { if (player.childElementCount) spotifyPlay.click(); };
-    spotifyPlay.setAttribute('aria-expanded','false');
-    spotifyPlay.disabled = !settings.spotify;
-    const saveLink = button('Save Spotify link', () => {
-      const value = destination.value.trim();
-      const valid = spotifyDestination(value);
-      if (value && !valid) {
-        externalStatus.textContent = 'Paste a link from open.spotify.com. Use Share, then Copy link.';
-        return;
-      }
-      if (settings.spotify !== valid && player.childElementCount) spotifyPlay.click();
-      destination.value = settings.spotify = valid;
-      external.href = valid || 'https://open.spotify.com/';
-      spotifyPlay.disabled = !valid;
-      externalStatus.textContent = valid ? 'Spotify link saved on this device.' : 'Spotify home restored.';
-      save();
-    });
-    const spotifyHelp = element('details');
-    spotifyHelp.append(element('summary','Listen with Spotify'), element('p',
-      'Save a playlist, album, or song from Spotify, then show the Spotify player. Use Spotify’s controls to play and sign in if prompted. Closing Lab’s menu keeps the Spotify player open.'),
-      inputLabel, saveLink, spotifyPlay, externalStatus, player);
-    externalPanel.append(external,spotifyHelp);
-    sidebar.append(externalPanel);
+    spotify.append(element('h4','Spotify'), directions, inputLabel, load, external, feedback, actions, player);
+    now.append(spotify);
     const columns=element('div','','lab-music-columns');
     columns.append(libraryPanel,sidebar);
     dialog.append(header,dashboard,columns);

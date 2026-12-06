@@ -1,6 +1,11 @@
 # Versioned changelog
 
-Build 1.15.0
+Build 1.16.0
+
+## 1.16.0
+
+- Integrated Spotify’s official iFrame controls into Now Playing and the in-race music bar.
+- Increased space for event art and removed the raw Ranked source download link.
 
 ## 1.15.0
 

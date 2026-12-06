@@ -214,3 +214,27 @@
 
 .lab-spotify-embed iframe { display:block; width:100%; height:352px; border:0; margin:8px 0; }
 .lab-music-external details > button { margin:4px 8px 4px 0; }
+
+.lab-music-dialog {
+  width: min(1600px, calc(100% - 12px));
+  max-height: calc(100dvh - 12px);
+}
+.lab-music-dashboard { grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); }
+.lab-music-now { grid-template-rows: none; gap: 8px; }
+.lab-music-now [hidden], .lab-spotify-actions[hidden] { display: none; }
+.lab-music-external { border-top: 1px solid #607fb3; margin-top: 5px; padding-top: 8px; }
+.lab-music-external h4 { margin: 0; font-size: 19px; }
+.lab-music-external p { margin: 6px 0; line-height: 1.4; }
+.lab-music-external p:empty { display: none; }
+.lab-music-external a { margin-inline-start: 10px; }
+.lab-spotify-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.lab-track-tools { --lab-toolbar-height: 44px; }
+.lab-track-tools .lab-tools-menu > summary, .lab-music-mini { height: var(--lab-toolbar-height); box-sizing: border-box; }
+.lab-music-mini > .button { min-height: 0; height: 100%; }
+.lab-music-mini > .button:disabled { opacity: .55; }
+@media (max-width: 790px) {
+  .lab-music-dashboard { grid-template-columns: minmax(0, 1fr); }
+  .lab-track-tools .lab-tools-menu > summary {
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+}

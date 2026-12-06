@@ -155,3 +155,28 @@
 #ui .lab-ranked-list .lab-ranked-row:first-child { box-shadow: inset 3px 0 #b8d8ff; }
 #ui .lab-ranked-row .lab-public-name { min-width: 0; overflow-wrap: anywhere; white-space: normal; }
 #ui .lab-ranked-list:focus-visible, #ui .lab-ranked-summary a:focus-visible { outline: 3px solid white; outline-offset: -2px; }
+
+#ui .track-selection-ui .lab-events-row > .track > .button { min-height: 214px; }
+#ui .track-selection-ui .lab-events-row > .track { container-type: inline-size; }
+#ui .track-selection-ui .lab-events-row .lab-event-art { min-height: 0; position: relative; }
+#ui .track-selection-ui .lab-events-row .lab-event-art img:not([hidden]) {
+  position: absolute;
+  inset: 8px;
+  width: calc(100% - 16px);
+  height: calc(100% - 16px);
+  max-height: none;
+  object-fit: contain;
+}
+#ui .track-selection-ui .lab-events-row > .track > .button:hover,
+#ui .track-selection-ui .lab-events-row > .track > .button:focus-visible {
+  outline: 3px solid #d4e9ff;
+  outline-offset: -3px;
+  box-shadow: inset 0 0 0 3px #d4e9ff;
+}
+#ui .track-selection-ui .lab-events-row > .track > .button:is(:hover,:focus-visible) .lab-event-art { background: #1d315d; }
+@container (max-width: 470px) {
+  #ui .track-selection-ui .lab-events-row .track-of-the-week-info > .personal-best { display: none; }
+}
+@media (max-width: 520px) {
+  #ui .track-selection-ui .lab-events-row > .track > .button { min-height: 410px; }
+}
