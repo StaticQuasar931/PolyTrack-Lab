@@ -238,3 +238,19 @@
     white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
   }
 }
+
+.lab-music-dashboard { align-items: start; }
+.lab-music-dialog { font: 16px/1.35 system-ui, sans-serif; }
+.lab-music-dialog h2, .lab-music-dialog h3 { font-family: ForcedSquare, system-ui, sans-serif; }
+.lab-music-now > p:first-of-type { font-weight: 700; }
+.lab-music-dialog header { position: sticky; top: -18px; z-index: 1; background: #17254b; }
+.lab-spotify-source > summary { font-weight: 700; }
+.lab-spotify-form { padding: 0 0 8px; }
+.lab-spotify-options { margin-top: 7px; }
+.lab-spotify-options summary { padding-block: 6px; min-height: 30px; }
+.lab-spotify-active .lab-music-dashboard { grid-template-columns: minmax(0,1fr); }
+.lab-spotify-active :is(.lab-music-volume,.lab-music-columns) { display: none; }
+.lab-spotify-active .lab-music-now { gap: 6px; }
+.lab-music-mini-spotify { grid-template-columns: minmax(0,1fr); width: auto; }
+.lab-music-mini > .button[hidden] { display: none; }
+.lab-music-mini-spotify > .lab-music-mini-title { border: 0; padding-inline: 14px; }

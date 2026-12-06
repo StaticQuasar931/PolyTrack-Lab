@@ -159,7 +159,7 @@ ${table(['Control','Default and behavior'],[
 ['Play, Pause, Skip','Alt+P plays or pauses. Alt+N skips. Alt+Up and Alt+Down change master volume by five percentage points. Shortcuts do not intercept typing or another open dialog.']
 ])}
 
-The same song plays through a usual crash or restart, subject to your stopped and between-track policies. A full page reload requires starting playback again. Settings, likes and the queue are saved on this device. Files are hosted with Lab under CC BY 4.0. The library contains 33 tracks, including 8 vocal tracks. In Now Playing, paste a song, album, or playlist link, then choose Load in Spotify. Press Play Spotify or choose Use Spotify’s own controls if browser restrictions prevent playback. The in-race bar can reopen either player. Close Music player to drive with the same Spotify session running. Alt+P and the in-race music bar play or pause Spotify. Switch to Lab ends the Spotify session. The Lab queue, Skip, Master volume and speed response are for Lab tracks. Open Spotify (new tab) launches Spotify separately. Lab shortcuts and speed-based volume apply to Lab songs.
+The same song plays through a usual crash or restart, subject to your stopped and between-track policies. A full page reload requires starting playback again. Settings, likes and the queue are saved on this device. Files are hosted with Lab under CC BY 4.0. The library contains 33 tracks, including 8 vocal tracks. Open Spotify under Now Playing, paste a song, album or playlist link, and choose Load Spotify. Press Play inside Spotify, then close the music menu to drive. The Spotify button in the in-race bar reopens the player. Close Spotify player ends the session. Experimental remote controls can send Play/Pause in some browsers. The Lab queue, Skip, Master volume and speed response apply to Lab tracks.
 
 | File | Track and artist | Source |
 | --- | --- | --- |
@@ -167,7 +167,12 @@ ${music}
 
 [CC BY 4.0 license](https://creativecommons.org/licenses/by/4.0/)
 `],
-  changelog: ['Versioned changelog', `## 1.16.0
+  changelog: ['Versioned changelog', `## 1.17.0
+
+- Simplified Spotify setup and made the direct Spotify player the default.
+- Separated Spotify playback from Lab soundtrack settings.
+
+## 1.16.0
 
 - Integrated Spotify’s official iFrame controls into Now Playing and the in-race music bar.
 - Increased space for event art and removed the raw Ranked source download link.
@@ -211,7 +216,7 @@ ${music}
 
 ## Planned or out of scope
 
-Track-specific music scaling from first-place run graphs, Spotify integration, third-party accounts and new physics range tiers are outside the current build.
+Track-specific music scaling from first-place run graphs and new physics range tiers are outside the current build.
 `]
 };
 

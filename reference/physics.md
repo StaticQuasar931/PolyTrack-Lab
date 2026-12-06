@@ -1,6 +1,6 @@
 # Physics and presets
 
-Build 1.16.0
+Build 1.17.0
 
 Open Physics Lab from home or Lab Tools during a normal race. Draft changes take effect after Apply physics or Apply & restart run. Advanced tuning offers Normal ranges, Extended ranges and Sandbox ranges. The table reports slider minimum, maximum for each range, and step size. Vehicle studio uses the same fields marked by body, wheel, car and suspension labels.
 

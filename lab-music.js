@@ -265,14 +265,16 @@
   function refreshTransport() {
     if (ref.mini) {
       ref.mini.hidden = !settings.mini && !spotifyOpen;
-      const name = spotifyOpen ? 'Spotify · ' + spotifyStatus : (ownsMusic && library.get(current)?.title) || 'Music player';
+      const name = spotifyOpen ? 'Spotify' : (ownsMusic && library.get(current)?.title) || 'Music player';
       if (ref.miniTitle.textContent !== name) ref.miniTitle.textContent = name;
       ref.miniTitle.setAttribute('aria-label', 'Open music player');
       const playing = spotifyOpen ? spotifyPlaying : requested;
       const action = playing ? 'Pause' : 'Play';
       drawIcon(ref.miniPlay, playing?'pause':'play',spotifyOpen ? action + ' Spotify' : action);
       ref.miniPlay.disabled = spotifyOpen && ref.spotifyPlay?.disabled;
-      ref.miniSkip.disabled = spotifyOpen;
+      ref.miniPlay.hidden = spotifyOpen && !spotifyController?.togglePlay;
+      ref.miniSkip.hidden = spotifyOpen;
+      ref.mini.classList.toggle('lab-music-mini-spotify', spotifyOpen && !spotifyController?.togglePlay);
     }
     if (!ref.dialog) return;
     refreshVolumeControls();
@@ -284,6 +286,7 @@
     const status = spotifyOpen ? spotifyStatus : error || (requested && policy === 'pause' ? 'Auto-paused' : requested ? 'Playing' : ownsMusic ? 'Paused' : 'Original soundtrack');
     if (ref.now.textContent !== nowPlaying) ref.now.textContent = nowPlaying;
     drawIcon(ref.play,requested?'pause':'play',action);
+    ref.syncSpotifyLayout?.();
     ref.labTransport.hidden = spotifyOpen;
     ref.position.hidden = spotifyOpen;
     ref.original.setAttribute('aria-pressed', String(!lab.ownsMusic()));
@@ -609,7 +612,7 @@
     destination.value = settings.spotify;
     const inputLabel = element('label','Spotify link');
     inputLabel.append(destination);
-    const directions = element('p','In Spotify, choose Share → Copy link on a song, album, or playlist. Paste it here and choose Load in Spotify.');
+    const directions = element('p','Copy a song, album, or playlist link from Spotify. Paste it below, then press Play in the Spotify player.');
     const feedback = element('p');
     feedback.setAttribute('role','status');
     const player = element('div', '', 'lab-spotify-embed');
@@ -620,7 +623,7 @@
       const currentPlayer = spotifyFrame;
       setTimeout(() => {
         if (spotifyFrame === currentPlayer && !spotifyPlaying)
-          feedback.textContent = 'If audio does not start, choose Use Spotify’s own controls, then press Play inside Spotify.';
+          feedback.textContent = 'If audio does not start, choose Load Spotify, then press Play inside Spotify.';
       }, 3500);
     });
     ref.spotifyPlay = play;
@@ -631,11 +634,7 @@
       refreshTransport();
     }
     const switchToLab = button('Switch to Lab', () => ref.stopSpotify());
-    const nativeControls = button('Use Spotify’s own controls', () => {
-      const url = settings.spotify;
-      ref.stopSpotify();
-      if (!url) return;
-      spotifyOpen = true;
+    function openDirect(url) {
       const frame = element('iframe');
       frame.title = 'Spotify player';
       frame.allow = 'autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture';
@@ -645,10 +644,10 @@
       spotifyController = {destroy: () => { frame.remove(); spotifyFrame = undefined; }};
       actions.hidden = false;
       play.disabled = true;
-      nativeControls.hidden = true;
-      updateStatus('Use Play inside Spotify');
-    });
-    actions.append(play, switchToLab, nativeControls);
+      play.hidden = true;
+      updateStatus('Press Play in Spotify. Close this menu to drive.');
+    }
+    actions.append(play, switchToLab);
     actions.hidden = true;
     ref.stopSpotify = () => {
       if (!spotifyOpen) return;
@@ -677,7 +676,7 @@
         feedback.textContent = 'Try Load in Spotify again, or use Open Spotify (new tab).';
       }
     });
-    function connect() {
+    function connect(useRemoteControls = false) {
       const valid = spotifyDestination(destination.value.trim());
       if (!valid) {
         feedback.textContent = 'Paste a Spotify song, album, or playlist link from open.spotify.com.';
@@ -695,7 +694,9 @@
       spotifyOpen = true;
       actions.hidden = false;
       play.disabled = true;
-      nativeControls.hidden = false;
+      play.hidden = !useRemoteControls;
+      connection.open = false;
+      if (!useRemoteControls) { openDirect(valid); return; }
       updateStatus('Connecting…');
       const frame = element('iframe');
       frame.title = 'Spotify player';
@@ -709,13 +710,28 @@
       };
       player.replaceChildren(frame);
     }
-    const load = button('Load in Spotify', connect);
+    const load = button('Load Spotify', () => connect());
     destination.addEventListener('keydown', event => {
       if(event.key !== 'Enter') return;
       event.preventDefault();
       void connect();
     });
-    spotify.append(element('h4','Spotify'), directions, inputLabel, load, external, feedback, actions, player);
+    const connection = element('details','','lab-spotify-source');
+    const summary = element('summary','Spotify');
+    const remoteOptions = element('details','','lab-spotify-options');
+    remoteOptions.append(element('summary','Experimental remote controls'),
+      element('p','Adds Lab play and pause where supported. If playback fails, use Load Spotify above.'),
+      button('Try remote controls', () => connect(true)));
+    const form = element('div','','lab-spotify-form');
+    form.append(directions, inputLabel, load, external, remoteOptions);
+    connection.append(summary, form);
+    spotify.append(connection, feedback, actions, player);
+    const syncSpotifyLayout = () => {
+      dialog.classList.toggle('lab-spotify-active', spotifyOpen);
+      summary.textContent = spotifyOpen ? 'Change Spotify link' : 'Spotify';
+      switchToLab.textContent = 'Close Spotify player';
+    };
+    ref.syncSpotifyLayout = syncSpotifyLayout;
     now.append(spotify);
     const columns=element('div','','lab-music-columns');
     columns.append(libraryPanel,sidebar);

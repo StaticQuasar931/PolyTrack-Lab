@@ -1,6 +1,11 @@
 # Versioned changelog
 
-Build 1.16.0
+Build 1.17.0
+
+## 1.17.0
+
+- Simplified Spotify setup and made the direct Spotify player the default.
+- Separated Spotify playback from Lab soundtrack settings.
 
 ## 1.16.0
 
@@ -46,4 +51,4 @@ Build 1.16.0
 
 ## Planned or out of scope
 
-Track-specific music scaling from first-place run graphs, Spotify integration, third-party accounts and new physics range tiers are outside the current build.
+Track-specific music scaling from first-place run graphs and new physics range tiers are outside the current build.
