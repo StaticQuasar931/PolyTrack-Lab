@@ -99,7 +99,10 @@ await assert.rejects(lab.getWeeklyTrack(true),/No current weekly/);
 await assert.rejects(api.loadTrackCodeFromUrl('https://evil.example/private'),/not permitted/);
 const bundleRoot=new URL('../',import.meta.url);
 const actualCatalog=JSON.parse(fs.readFileSync(new URL('extra-tracks/catalog.json',bundleRoot),'utf8'));
-assert.equal(actualCatalog.length,267);
+const syncStatus=JSON.parse(fs.readFileSync(new URL('extra-tracks/sync-status.json',bundleRoot),'utf8'));
+assert.equal(actualCatalog.length,syncStatus.tracks);
+assert.ok(actualCatalog.length>0);
+assert.equal(new Set(actualCatalog.map(track=>track.trackId)).size,actualCatalog.length);
 for(const track of actualCatalog){
   assert.ok(fs.existsSync(new URL(track.trackPath,bundleRoot)),track.trackPath);
   if(track.thumbnailUrl)assert.ok(fs.existsSync(new URL(track.thumbnailUrl,bundleRoot)),track.thumbnailUrl);
