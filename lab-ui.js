@@ -101,7 +101,7 @@
       } catch { lockStorageError = 'Control locks could not be read. New lock changes will work for this session.'; return []; }
     };
     const locks = new Set(loadLocks()), controls = new Map(), presetButtons = new Map();
-    const dialog = make('dialog','ptlab-dialog'); dialog.id = 'ptlab-dialog'; dialog.addEventListener('keydown', event => event.stopPropagation()); dialog.setAttribute('aria-labelledby','ptlab-title');
+    const dialog = make('dialog','ptlab-dialog'); dialog.id = 'ptlab-dialog'; dialog.setAttribute('aria-labelledby','ptlab-title');
     const shell = make('div','ptlab-shell'), header = make('header','ptlab-header'), brand = make('div');
     const title = make('h1','ptlab-title','Physics Lab'); title.id = 'ptlab-title';
     brand.append(make('div','ptlab-eyebrow','POLYTRACK LAB / WORKSHOP'), title, make('p','ptlab-subtitle','Tune the car. Find your feel.'));
@@ -162,7 +162,7 @@
         if (!f) return null;
         const reason = locks.has(key) ? 'locked' : manual.has(key) ? 'manual' : '';
         const base = baseline[key] ?? f.default;
-        const steps = Math.round(base * intensity / (100 * f.step));
+        const steps = Math.round(Math.round(base * 10000) * intensity / (100 * Math.round(f.step * 10000)));
         const target = intensity === 100 ? base : Number((steps * f.step).toFixed(3));
         const value = reason ? draft[key] : Math.min(rangeMax(f),target);
         const info = reason || (target > rangeMax(f) ? rangeName(rangeMode) + ' max' : '');
@@ -369,7 +369,11 @@
     function choose(values,name,id = null,vehicleOnly = false) {
       beginEdit(name);
       for (const f of fields()) if (!locks.has(f.key)) draft[f.key] = values[f.key] ?? f.default;
-      if (!vehicleOnly) relink();
+      if (!vehicleOnly) {
+        const held = [...manual].filter(key => locks.has(key));
+        relink();
+        held.forEach(key => manual.add(key));
+      }
       const notice = ensureRange();
       selectedPreset = id; refresh();
       say(`${name} loaded into your draft.${locks.size ? ` ${locks.size} locked ${locks.size === 1 ? 'value was' : 'values were'} kept.` : ''}${notice} Apply when you are ready.`);
@@ -411,7 +415,11 @@
         resetField.title = 'Reset this control only, even if it is locked. Apply is required.';
         const lock = btn('ptlab-lock','○ Lock',() => {
           beginEdit('lock change');
-          if (locks.has(f.key)) locks.delete(f.key); else locks.add(f.key);
+          if (locks.has(f.key)) {
+            locks.delete(f.key);
+            const linkedValue = intensityValues().find(item => item.f.key === f.key);
+            if (linkedValue && linkedValue.value !== draft[f.key]) manual.add(f.key);
+          } else locks.add(f.key);
           updateCard(f); updateState(); say(locks.has(f.key) ? `${f.label} will stay unchanged for presets, saved setups, and random mixes. Manual edits still work.` : `${f.label} can change with presets and random mixes.`);
           persistLocks();
         });
@@ -454,12 +462,12 @@
       finally {saveNamed.disabled = false;}
     });
     async function applyDraft() {
-      if (applying || !valid()) return; applying = true; updateState(); apply.textContent = 'Saving…';
+      if (applying || !valid()) return; applying = true; shell.inert = true; dialog.setAttribute('aria-busy','true'); updateState(); apply.textContent = 'Saving…';
       try {
         if (typeof lab().applySettings !== 'function') throw Error('Physics is still loading. Please try again.');
         const result=await lab().applySettings({...draft}); draft = {...active()}; refresh(); if(result?.fast){dialog.close();lab().onPanelClose?.();}else say('Physics saved locally. Restarting…');
       } catch(error) {say(error?.message || 'Settings could not be saved. Active physics was kept.',true);}
-      finally {applying = false; apply.textContent = document.body.dataset.labScene==='game'?'Apply & restart run':'Apply physics'; updateState();}
+      finally {applying = false; shell.inert = false; dialog.removeAttribute('aria-busy'); apply.textContent = document.body.dataset.labScene==='game'?'Apply & restart run':'Apply physics'; updateState();}
     }
     function open() {
       if (dialog.open) return; returnFocus = document.activeElement; draft = {...defaults(),...active()}; selectedPreset = null;
@@ -468,15 +476,16 @@
       try{rangeMode=localStorage.getItem('polytrack-lab.range-mode.v1')||'normal';}catch{rangeMode='normal';}if(!modes.includes(rangeMode))rangeMode='normal';rangeSelect.value=rangeMode;const notice=ensureRange();
       renderPresets(); renderFields(); refresh(); renderSaved();renderHistory();advanced.open=false;vehicle.open=false;saved.open=false;history.open=false;
       say(lab().storageError || lab().historyStorageError || lockStorageError || notice,!!(lab().storageError || lab().historyStorageError || lockStorageError));
-      lab().onPanelOpen?.(); dialog.showModal(); scroll.scrollTop = 0; close.focus();
+      dialog.showModal(); lab().onPanelOpen?.(); scroll.scrollTop = 0; close.focus();
     }
     lab().openPhysicsLab = open;
+    dialog.addEventListener('cancel',event=>{if(applying)event.preventDefault();});
     dialog.addEventListener('close',() => {clearTimeout(previewTimer);previewSequence++;lab().onPanelClose?.(); if (returnFocus?.isConnected) returnFocus.focus();});
     let outsideDown=false;
     const outside=event=>{const r=dialog.getBoundingClientRect();return event.clientX<r.left||event.clientX>r.right||event.clientY<r.top||event.clientY>r.bottom;};
     dialog.addEventListener('pointerdown',event=>{outsideDown=event.target===dialog&&outside(event);});
-    dialog.addEventListener('click',event=>{if(outsideDown&&event.target===dialog&&outside(event))dialog.close();outsideDown=false;});
-    for (const event of ['keydown','keyup','pointerdown','pointerup','click']) dialog.addEventListener(event,e => e.stopPropagation());
+    dialog.addEventListener('click',event=>{if(!applying&&outsideDown&&event.target===dialog&&outside(event))dialog.close();outsideDown=false;});
+    for (const event of ['keydown','pointerdown','pointerup','click']) dialog.addEventListener(event,e => e.stopPropagation());
     window.addEventListener('lab-open',open);
     window.addEventListener('polytrack-lab-bindings-changed',()=>{if(dialog.open){renderPresets();renderFields();refresh();}});
     window.addEventListener('lab-ready',() => {lab().openPhysicsLab = open; if (dialog.open) {renderPresets(); renderFields(); refresh();}});

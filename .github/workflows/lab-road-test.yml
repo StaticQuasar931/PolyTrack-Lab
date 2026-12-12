@@ -14,7 +14,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        browser: [chrome, firefox]
+        browser: [profile, chrome, firefox]
     env:
       LAB_ENGINE: ${{ matrix.browser }}
     steps:

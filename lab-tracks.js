@@ -3,13 +3,32 @@
   'use strict';
   const lab=window.PolyTrackLab;
   const feedbackKey='polytrack-lab:track-picks:v1';
-  const read=()=>{try{const value=JSON.parse(localStorage.getItem(feedbackKey)||'{}');return value&&typeof value==='object'&&!Array.isArray(value)?value:{};}catch{return {};}};
-  let browser=null,pending=null;
-  lab.openExtraTracks=async()=>{
-    if(browser){browser.refresh();browser.open();return;}
+  const revision=document.currentScript?.src ? new URL(document.currentScript.src).search : '';
+  let browser=null,pending=null,feedback=null,countRows,countRequest;
+  function storedFeedback(){
+    const value=JSON.parse(localStorage.getItem(feedbackKey)??'{}');
+    if(!value||typeof value!=='object'||Array.isArray(value))throw Error('Unreadable saved picks.');
+    return value;
+  }
+  function read(){
+    if(!feedback)try{feedback=storedFeedback();}catch{feedback={};}
+    return feedback;
+  }
+  function loadCounts(){
+    if(countRequest)return countRequest;
+    countRequest=lab.loadTrackIndex().catch(()=>null).then(rows=>{
+      countRows=rows;
+      browser?.setPublicResultCounts(rows);
+    }).finally(()=>{countRequest=null;});
+    return countRequest;
+  }
+  lab.openExtraTracks=async trigger=>{
+    feedback=null;
+    if(browser){browser.open(trigger);return;}
     if(pending)return pending;
     pending=(async()=>{
-      const [entries,module,publicTracks]=await Promise.all([lab.getExtraTracks(),import('./extra-tracks/catalog-ui.js'),lab.loadTrackNames().catch(()=>[])]);
+      void loadCounts();
+      const [entries,module]=await Promise.all([lab.getExtraTracks(),import('./extra-tracks/catalog-ui.js'+revision)]);
       browser=module.mountExtraTracks({document,root:document.body,entries,
         onPlay:async entry=>{
           const parsed=await lab.saveExtraTrack(entry);
@@ -20,21 +39,31 @@
           browser.close();
         },
         onSave:entry=>lab.saveExtraTrack(entry),
-        getPersonalBest:entry=>lab.getPersonalBest(entry.trackId),
+        getPersonalBests:lab.getCatalogBests,onRetryCounts:loadCounts,
         isLoaded:entry=>lab.isExtraTrackSaved(entry),
         getLocalRating:entry=>read()[entry.trackId]?.rating||0,
         getFeedback:entry=>read()[entry.trackId]||{},
-        onFeedback:(entry,change)=>{const all=read();all[entry.trackId]={...(all[entry.trackId]||{}),...change};localStorage.setItem(feedbackKey,JSON.stringify(all));},
+        onFeedback:(entry,change)=>{
+          const all=storedFeedback();
+          all[entry.trackId]={...all[entry.trackId],...change};
+          localStorage.setItem(feedbackKey,JSON.stringify(all));
+          feedback=all;
+        },
         onExportFeedback:()=>{
-          const blob=new Blob([JSON.stringify({version:1,exportedAt:new Date().toISOString(),tracks:read()},null,2)],{type:'application/json'});
+          const blob=new Blob([JSON.stringify({version:1,exportedAt:new Date().toISOString(),tracks:storedFeedback()},null,2)],{type:'application/json'});
           const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='polytrack-lab-track-picks.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
         }
       });
-      browser.setPublicResultCounts(publicTracks);browser.open();
+      if(countRows!==undefined)browser.setPublicResultCounts(countRows);
+      browser.open(trigger);
     })().finally(()=>{pending=null;});
     return pending;
   };
-  window.addEventListener('polytrack-lab-records-changed',()=>browser?.refresh());
+  for(const name of ['polytrack-lab-records-changed','polytrack-lab-physics-applied'])window.addEventListener(name,()=>browser?.refresh());
+  window.addEventListener('storage',event=>{
+    if(event.key===null||event.key===feedbackKey)feedback=null;
+    if(event.key===null||event.key===feedbackKey||event.key?.startsWith('polytrack-lab:scores:'))browser?.refresh();
+  });
 })();
 
 /* The practice runway keeps its own identity beside imported courses. */

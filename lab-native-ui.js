@@ -40,13 +40,14 @@
     const button=document.createElement('button');button.type='button';button.className='button';
     const title=document.createElement('div');title.className='track-title';const name=document.createElement('p');name.textContent='Extra Tracks';title.append(name);
     const icon=document.createElement('img');icon.className='thumbnail';icon.src='images/extra-tracks.svg';icon.alt='';
-    const count=document.createElement('div');count.className='record';count.textContent='Track library';lab.getExtraTracks().then(rows=>{count.textContent=rows.length+' tracks';});
+    const count=document.createElement('div');count.className='record';count.textContent='Track library';count.setAttribute('role','status');
+    lab.getExtraTracks().then(rows=>{if(!button.disabled)count.textContent=rows.length+' tracks';}).catch(()=>{});
     button.append(title,icon,count);card.append(button);wrapper.prepend(card);
     button.addEventListener('click',async()=>{
-      button.disabled=true;count.textContent='Opening track library…';
-      try{await lab.openExtraTracks();count.textContent=(await lab.getExtraTracks()).length+' tracks';}
-      catch(error){count.textContent=error.message||'Could not open tracks. Try again.';}
-      finally{button.disabled=false;}
+      button.disabled=true;button.setAttribute('aria-busy','true');count.textContent='Opening track library…';
+      try{await lab.openExtraTracks(button);count.textContent=(await lab.getExtraTracks()).length+' tracks';}
+      catch{count.textContent='Could not open tracks. Try again.';}
+      finally{button.disabled=false;button.removeAttribute('aria-busy');}
     });
   }
   function update(){
@@ -78,7 +79,7 @@
     if(lab.replayEnabled?.()===false){
       for(const button of ui.querySelectorAll('.leaderboard-ui > .container button'))if(!button.disabled){button.disabled=true;button.title='Time saved locally. Replays are unavailable with interactive mechanics.';}
     }
-    for(const note of ui.querySelectorAll('.track-info-ui .no-opponents'))text(note,lab.replayEnabled?.()===false?'Times and setups save locally. Extra control runs do not have replay playback.':'Click a saved time for its physics and replay actions.');
+    if(!ui.querySelector('.leaderboard-ui.lab-show-snapshot'))for(const note of ui.querySelectorAll('.track-info-ui .no-opponents'))text(note,lab.replayEnabled?.()===false?'Times and setups save locally. Extra control runs do not have replay playback.':'Click a saved time for its physics and replay actions.');
     const hint=document.getElementById('lab-mechanics-hint');
     if(hint){const config=lab.getSettings();const keys=[];if(!race)runLabel='';if(race&&!runLabel){const custom=lab.fields.some(field=>config[field.key]!==field.default),identity=lab.getSetupIdentity(config);runLabel=(lab.getPracticeState?.().enabled?"TAS Practice":custom?"Custom Physics":"Original Physics")+(custom?" · "+identity.name:"")+(lab.getActiveCourse?.()?" · Course rules":"")+(lab.getWheelState?.().enabled?' · Wheel '+(lab.getWheelState().mode==='modified'?'Modified':'Original'):'');}for(const [action,label] of [['boost','Boost'],['handbrake','Slide'],['jump','Jump']])if(config[action]>0)keys.push((lab.isMechanicBindingEnabled?.(action)===false?'Choose a free key':lab.getBindingLabel(action))+' '+label);if(config.airJumps>0)keys.push(config.airJumps+" air jump"+(config.airJumps===1?"":"s"));text(hint,spectating?'Watching replay · Your physics setup is kept.':[runLabel,...keys].filter(Boolean).join(' · '));hint.hidden=true;const toggle=document.querySelector('.lab-tools-menu > summary');if(toggle){const label=race?(spectating?'Replay':runLabel):'Lab Tools';text(toggle,label+' ▾');toggle.setAttribute('aria-label','Lab Tools'+(race?' · '+label:''));toggle.title=hint.textContent;}}
   }

@@ -60,16 +60,25 @@
   };
   const setupsKey='polytrack-lab.setups.v1';
   const getSavedSetups=()=>{try{const entries=JSON.parse(localStorage.getItem(setupsKey)||'[]');return Array.isArray(entries)?entries.filter(entry=>typeof entry?.id==='string'&&typeof entry?.name==='string'&&entry.name.trim()).slice(0,30).map(entry=>({id:entry.id,name:entry.name.slice(0,40),values:normalize(entry.values)})):[];}catch{return [];}};
+  // Never replace unreadable storage with a fresh list or normalize unrelated entries on edit.
+  function writableSetups(){
+    let rows;
+    try{rows=JSON.parse(localStorage.getItem(setupsKey)??'[]');}catch{}
+    if(!Array.isArray(rows)||rows.length>30||rows.some(row=>!row||typeof row.id!=='string'||typeof row.name!=='string'||!row.name.trim()||!row.values||typeof row.values!=='object'||Array.isArray(row.values))){
+      throw Error('Saved setups could not be read. Your existing data was kept.');
+    }
+    return rows;
+  }
   const saveSetup=(name,values)=>{
     if(typeof name!=='string'||!name.trim())throw Error('Give this setup a name first.');
     name=name.trim().slice(0,40);
-    const entries=getSavedSetups(),existing=entries.find(entry=>entry.name.toLowerCase()===name.toLowerCase());
+    const entries=writableSetups(),existing=entries.find(entry=>entry.name.toLowerCase()===name.toLowerCase());
     if(!existing&&entries.length>=30)throw Error('You can save up to 30 setups. Delete one before adding another.');
     const entry={id:existing?.id||(globalThis.crypto?.randomUUID?.()||Date.now().toString(36)+'-'+Math.random().toString(36).slice(2)),name,values:normalize(values)};
     if(existing)entries.splice(entries.indexOf(existing),1,entry);else entries.push(entry);
     localStorage.setItem(setupsKey,JSON.stringify(entries));return {...entry,values:{...entry.values}};
   };
-  const deleteSetup=id=>{const entries=getSavedSetups(),next=entries.filter(entry=>entry.id!==id);localStorage.setItem(setupsKey,JSON.stringify(next));return next.length!==entries.length;};
+  const deleteSetup=id=>{const entries=writableSetups(),next=entries.filter(entry=>entry.id!==id);localStorage.setItem(setupsKey,JSON.stringify(next));return next.length!==entries.length;};
   const getSetupIdentity=(input=settings)=>{
     const values=normalize(input),key=fingerprint(values),match=presets.find(entry=>!entry.random&&fingerprint(entry.values)===key);
     if(match)return {kind:'preset',presetId:match.presetId,id:match.id,name:match.name,label:match.presetId+' · '+match.name,fingerprint:key};

@@ -216,11 +216,13 @@
   const knownTrackName = id => catalog.find(track => track.trackId === id)?.name || weeklyNames.get(id) || knownTrackNames.get(id) || runtime?.getTrackName?.(id);
   const trackName = id => knownTrackName(id) || 'Track ' + String(id).slice(0, 8);
   lab.rememberTrackName = (id, name) => { if (/^[a-f0-9]{64}$/.test(id || '') && typeof name === 'string' && name.trim()) knownTrackNames.set(id, name); };
-  lab.loadTrackNames = () => trackNamesPromise ||= fetch('snapshots/leaderboards/index.json', { credentials: 'omit', cache:'no-cache' })
+  lab.loadTrackIndex = () => trackNamesPromise ||= fetch('snapshots/leaderboards/index.json', { credentials: 'omit', cache:'no-cache', signal:globalThis.AbortSignal?.timeout?.(10000) })
     .then(response => response.ok ? response.json() : null).then(value => {
-      if (Array.isArray(value?.tracks)) for (const track of value.tracks) lab.rememberTrackName(track.trackId, track.name);
-      return value?.tracks || [];
-    }).catch(() => { trackNamesPromise = null; return []; });
+      if (!Array.isArray(value?.tracks) || value.tracks.some(row => !/^[a-f0-9]{64}$/.test(row?.trackId || ''))) throw Error('Public results index unavailable.');
+      for (const track of value.tracks) lab.rememberTrackName(track.trackId, track.name);
+      return value.tracks;
+    }).catch(error => { trackNamesPromise = null; throw error; });
+  lab.loadTrackNames = () => lab.loadTrackIndex().catch(() => []);
   lab.getPublicLeaderboardIndex = lab.loadTrackNames;
   const serialize = value => typeof value?.serialize === 'function' ? value.serialize() : value;
   function deserialize(record, userHash) {
@@ -346,7 +348,7 @@
     if (!runtime?.raceTrack) throw Error('The race is still starting');
     const parsed=parseTrackCode(code,expectedTrackId);runtime.raceTrack(parsed.trackMetadata,parsed.trackData,entries);return parsed;
   };
-  lab.getExtraTracks = () => catalogPromise ||= fetch('extra-tracks/catalog.json', { credentials: 'omit', cache: 'no-cache' })
+  lab.getExtraTracks = () => catalogPromise ||= fetch('extra-tracks/catalog.json', { credentials: 'omit', cache: 'no-cache', signal:globalThis.AbortSignal?.timeout?.(15000) })
     .then(response => { if (!response.ok) throw Error('Extra track collection could not load'); return response.json(); })
     .then(entries => { if (!Array.isArray(entries)) throw Error('Invalid track collection'); catalog = entries; return catalog; })
     .catch(error => { catalogPromise = null; throw error; });
@@ -385,6 +387,12 @@
     if (runtime.saveTrack?.(parsed.trackMetadata, parsed.trackData) !== false) savedExtraTracks.add(parsed.trackData.getId());
     runtime.playTrack(parsed.trackMetadata, parsed.trackData);
   };
+  // A single validated pass through the current setup, scoped to one catalog rebuild.
+  lab.getCatalogBests = () => {
+    const bests = new Map();
+    for (const row of scores()) if (row.frames < (bests.get(row.trackId) ?? Infinity)) bests.set(row.trackId, row.frames);
+    return bests;
+  };
   lab.getPersonalBest = trackId => {
     const times = scores().filter(entry => entry.trackId === trackId).map(entry => entry.frames);
     return times.length ? Math.min(...times) : null;
@@ -399,7 +407,8 @@
     const value = await response.json();
     if (!value || value.trackId !== trackId || value.physics !== 'stock' ||
         !Number.isFinite(Date.parse(value.capturedAt)) || !Number.isSafeInteger(value.total) || value.total < 0 ||
-        !Array.isArray(value.entries) || value.entries.length > 100 || value.entries.some((entry, index) =>
+        !Array.isArray(value.entries) || value.entries.length > Math.min(100,value.total) || value.entries.some((entry, index) =>
+          (index>0 && entry.timeMs<value.entries[index-1].timeMs) ||
           entry.rank !== index + 1 || typeof entry.nickname !== 'string' ||
           !Number.isSafeInteger(entry.timeMs) || entry.timeMs <= 0 ||
           !(entry.countryCode === null || typeof entry.countryCode === 'string' && /^[a-z]{2}$/.test(entry.countryCode)))) throw Error('Invalid leaderboard snapshot');

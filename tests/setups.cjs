@@ -49,6 +49,10 @@ assert.equal(lab.deleteSetup(setup.id),true);assert.equal(lab.getSavedSetups().l
 assert.throws(()=>lab.saveSetup('  ',{}),/name/);
 lab.saveSetup('Out of range',{acceleration:1e9,jump:-10});assert.equal(lab.getSavedSetups()[0].values.acceleration,lab.fields.find(field=>field.key==='acceleration').max);assert.equal(lab.getSavedSetups()[0].values.jump,0);
 storage.set('polytrack-lab.setups.v1','broken');assert.equal(lab.getSavedSetups().length,0);
+assert.throws(()=>lab.saveSetup('Copy',lab.getDefaults()),/existing data was kept/);
+assert.throws(()=>lab.deleteSetup('old'),/existing data was kept/);
+assert.equal(storage.get('polytrack-lab.setups.v1'),'broken');
+storage.delete('polytrack-lab.setups.v1');
 const input=open();input.lab.saveSettings(input.lab.getDefaults());
 const keydown=code=>input.handlers.keydown({code,repeat:false,target:{tagName:'BODY'}});
 keydown('KeyJ');assert.equal(input.lab.consumeJumpStart(),false,'Disabled jump must not start a timer');

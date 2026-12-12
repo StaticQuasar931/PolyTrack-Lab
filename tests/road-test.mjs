@@ -140,6 +140,16 @@ async function drive(engine, url, label) {
  await check();
  await page.keyboard.press('KeyT');
  await page.waitForFunction(()=>window.PolyTrackLab.getPracticeState().frame<200);
+ // Hold without new key events to catch a panel clearing the worker's throttle.
+ await page.keyboard.down('ArrowUp');
+ await page.waitForFunction(()=>window.PolyTrackLab.getPracticeState().frame>120);
+ await page.keyboard.press('Alt+KeyM');await mp.waitFor();
+ await page.keyboard.press('Escape');await mp.waitFor({state:'hidden'});
+ await page.waitForFunction(()=>window.PolyTrackLab.getPracticeState().frame>950);
+ await page.keyboard.up('ArrowUp');
+ await page.waitForFunction(()=>Number(document.querySelector('#ui').innerText.match(/(\d+)\s*km\/h/)?.[1])>115);
+ console.log(label,'PASS held throttle across player');
+ await page.keyboard.press('KeyT');await page.waitForFunction(()=>window.PolyTrackLab.getPracticeState().frame<200);
  await check();
  console.log(label,'PASS native Summer 1 play + retry');
  if(label!=='pages'){

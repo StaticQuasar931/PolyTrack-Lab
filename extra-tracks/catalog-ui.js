@@ -106,7 +106,7 @@ function searchRelevance(record, query, tokens) {
   return 4;
 }
 
-export function mountExtraTracks({ document, root, entries = [], onPlay, onSave, getPersonalBest, isLoaded, getLocalRating, getFeedback, onFeedback, onExportFeedback, onSubmit, onReport, now = () => Date.now() } = {}) {
+export function mountExtraTracks({ document, root, entries = [], onPlay, onSave, getPersonalBest, getPersonalBests, onRetryCounts, isLoaded, getLocalRating, getFeedback, onFeedback, onExportFeedback, onSubmit, onReport, now = () => Date.now() } = {}) {
   if (!document?.createElement || !root?.append) throw new TypeError('document and root are required');
   let destroyed = false;
   let opened = false;
@@ -199,7 +199,7 @@ export function mountExtraTracks({ document, root, entries = [], onPlay, onSave,
   surprise.title='Open a random track from the full library.';
   header.insertBefore(surprise,closeButton);
   dialog.append(header);
-  const invitation = make('p', 'sq-extra-invite', '263 community tracks. Favorites, ratings, imports and personal bests stay on this device.');
+  const invitation = make('p', 'sq-extra-invite', 'Community tracks. Favorites, ratings, imports and personal bests stay on this device.');
   const submit = button('Submit a track', 'sq-extra-submit', () => {
     submissionReturnFocus = document.activeElement;
     submissionGeneration++;
@@ -306,7 +306,18 @@ export function mountExtraTracks({ document, root, entries = [], onPlay, onSave,
   count.setAttribute('role', 'status');
   count.setAttribute('aria-live', 'polite');
   search.setAttribute('aria-describedby', count.id);
-  summary.append(count, gradingHelp);
+  const countsNotice = make('span', 'sq-extra-index-status');
+  countsNotice.setAttribute('role', 'status');
+  const retryCounts = button('Retry counts', 'sq-extra-count-retry', async () => {
+    if (retryCounts.hasAttribute('aria-busy')) return;
+    retryCounts.setAttribute('aria-busy', 'true');
+    countsNotice.textContent = 'Loading public result counts…';
+    try { await onRetryCounts(); }
+    catch { countsNotice.textContent = 'Public result counts unavailable.'; }
+    finally { retryCounts.removeAttribute('aria-busy'); }
+  });
+  retryCounts.hidden = true;
+  summary.append(count, gradingHelp, countsNotice, retryCounts);
   const builderCreditsRoot = make('section', 'sq-extra-builder-slot');
   builderCreditsRoot.hidden = true;
   builderCreditsRoot.setAttribute('data-sq-slot', 'builder-credits');
@@ -641,7 +652,6 @@ export function mountExtraTracks({ document, root, entries = [], onPlay, onSave,
     let feedback = {};
     try { feedback = getFeedback?.(entry) || {}; } catch { /* Device feedback is optional. */ }
     if (typeof onFeedback === 'function') {
-      try { feedback = getFeedback?.(entry) || {}; } catch { /* Device storage is optional. */ }
       const favorite = button('', 'sq-extra-favorite' + (feedback.favorite ? ' selected' : ''), () => {
         try { onFeedback(entry, { favorite: feedback.favorite !== true }); cachedRecords = null; render(); }
         catch { showStatus('Could not save your picks on this device.', true); }
@@ -1209,12 +1219,13 @@ export function mountExtraTracks({ document, root, entries = [], onPlay, onSave,
     }
     const query = normalizeSearchText(state.search);
     const queryTokens = [...searchWords(query)];
+    const bests = cachedRecords ? null : getPersonalBests?.();
     if (!cachedRecords) cachedRecords = all.map(entry => {
       let best = null, loaded = false, rating = null, favorite = false;
-      try { best = personalBest(typeof getPersonalBest === 'function' ? getPersonalBest(entry) : null); } catch { /* A missing PB must not break the catalog. */ }
+      try { best = personalBest(bests ? bests.get(entry.trackId) : getPersonalBest?.(entry)); } catch { /* A missing PB must not break the catalog. */ }
       try { loaded = typeof isLoaded === 'function' && Boolean(isLoaded(entry)); } catch { /* Local imports are optional. */ }
       try { rating = typeof getLocalRating === 'function' ? Number(getLocalRating(entry)) : null; } catch { /* Local ratings are optional. */ }
-      try { favorite = getFeedback?.(entry)?.favorite === true; } catch { /* Device storage is optional. */ }
+      favorite = feedbackById.get(entry.id)?.favorite === true;
       const searchName = normalizeSearchText(text(entry.name, 'Untitled track'));
       const feedback = feedbackById.get(entry.id) || {};
       const effectiveTags = effectiveReviewTags(entry, feedback);
@@ -1313,7 +1324,7 @@ export function mountExtraTracks({ document, root, entries = [], onPlay, onSave,
       const exact = records.filter(record => popularityCounts.has(record.entry.trackId)).length;
       count.textContent += ` · Snapshot counts: ${exact} exact, ${records.length - exact} unknown`;
     }
-    for (const [field, value, predicate] of [
+    if (reviewedControls.isConnected) for (const [field, value, predicate] of [
       [qualityField, state.reviewedQuality, (r, v) => r.quality !== null && r.quality >= Number(v)],
       [reviewedDifficultyField, state.reviewedDifficulty, (r, v) => r.difficulty !== null && Math.round(r.difficulty) === Number(v)],
       [voteField, state.reviewedVote, (r, v) => v === 'positive' ? r.up > r.down : v === 'negative' ? r.down > r.up : v === 'voted' ? r.votes > 0 : !r.votes]
@@ -1474,10 +1485,10 @@ export function mountExtraTracks({ document, root, entries = [], onPlay, onSave,
     reportReturnFocus = null;
   }
 
-  function open() {
+  function open(trigger) {
     if (destroyed || opened) return;
     viewGeneration++;
-    returnFocus = document.activeElement;
+    returnFocus = trigger || document.activeElement;
     opened = true;
     cachedRecords = null;
     submissionModal.hidden = true;
@@ -1493,6 +1504,7 @@ export function mountExtraTracks({ document, root, entries = [], onPlay, onSave,
   function onKeydown(event) {
     if (!opened) return;
     if (event.key === 'Escape') {
+      event.stopPropagation?.();
       event.preventDefault();
       if (expandedCardMenu) clearCardMenu(true);
       else if (!reportModal.hidden) closeReport();
@@ -1551,7 +1563,7 @@ export function mountExtraTracks({ document, root, entries = [], onPlay, onSave,
     }
     if (event.key !== 'Tab') return;
     const focusRoot = !reportModal.hidden ? reportModal : !submissionModal.hidden ? submissionModal : dialog;
-    const focusable = [...focusRoot.querySelectorAll('button:not([disabled]),input,textarea,select,a[href]')].filter(node => {
+    const focusable = [...focusRoot.querySelectorAll('button:not([disabled]),input:not([disabled]),textarea:not([disabled]),select:not([disabled]),a[href],summary')].filter(node => {
       for (let current = node; current; current = current.parentElement || current.parent) {
         if (current.hidden) return false;
         if (current === focusRoot) return true;
@@ -1667,13 +1679,28 @@ export function mountExtraTracks({ document, root, entries = [], onPlay, onSave,
   document.addEventListener('click', onCardMenuOutside, true);
   document.addEventListener('scroll', scheduleCardMenuPosition, true);
   document.defaultView?.addEventListener('resize', scheduleCardMenuPosition);
-  render();
   return {
     builderCreditsRoot,
-    open, close, refresh() { cachedRecords = null; render(); },
+    open, close, refresh() { cachedRecords = null; if (opened) render(); },
     setPublicResultCounts(tracks=[]) {
+      if (destroyed) return;
+      if (!Array.isArray(tracks)) {
+        countsNotice.textContent = 'Public result counts unavailable.';
+        retryCounts.hidden = typeof onRetryCounts !== 'function';
+        return;
+      }
+      const retryFocused = document.activeElement === retryCounts;
+      countsNotice.textContent = '';
+      retryCounts.hidden = true;
       popularityCounts=new Map(tracks.filter(row=>/^[a-f0-9]{64}$/.test(row?.trackId||'')&&['available','empty'].includes(row.status)&&Number.isSafeInteger(row.total)&&row.total>=0).map(row=>[row.trackId,row.total]));
-      sortedRecordsCache=null;render();
+      sortedRecordsCache = null;
+      if (!opened) return;
+      // Keep the current track and its actions in place if the user is already browsing.
+      if (expandedCardMenu || pendingAction || list.contains(document.activeElement) ||
+          pagination.contains(document.activeElement) || featured.contains(document.activeElement)) {
+        syncSortChoices(currentEntries());
+      } else render();
+      if (retryFocused) sortField.select.focus({ preventScroll: true });
     },
     setSnapshotStatistics({ generation, statistics } = {}) {
       if (destroyed || !Number.isSafeInteger(generation) || generation < 0 || generation <= popularityGeneration) return false;

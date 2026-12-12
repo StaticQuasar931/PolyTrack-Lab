@@ -254,3 +254,7 @@
 .lab-music-dialog :is(input,select,button,a,summary):focus-visible{outline:3px solid #fff;outline-offset:2px;box-shadow:0 0 0 5px #0c1e3c}
 .lab-music-dialog [aria-current=true]::before{content:"✓ ";font-weight:bold}
 @media (pointer:coarse){.lab-music-dialog :is(button,summary,select,input[type=range]){min-height:44px}}
+
+.lab-music-mini-title[data-live]:not([data-live=""])::after{content:attr(data-live);display:block;font-size:14px;line-height:1;color:#d7eeff}
+.lab-track-tools .lab-tools-menu>summary{font-size:18px;display:flex;align-items:center}
+.lab-music-mini>.lab-music-mini-title{padding-block:2px;line-height:1.05}

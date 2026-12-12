@@ -110,7 +110,7 @@
   function driving() {
     const scene = document.body?.dataset.labScene;
     return (scene === 'game' || scene === 'replay') && !document.hidden &&
-      !document.querySelector('.pause-screen-ui, .session-end-ui, .lab-music-dialog[open],.ptlab-dialog[open],.lab-tools-menu[open]') && !lab.getPracticeState?.().paused;
+      !document.querySelector('.pause-screen-ui, .session-end-ui, dialog[open],.lab-tools-menu[open]') && !lab.getPracticeState?.().paused;
   }
   function syncTimer() {
     const dynamic = settings.reactive || settings.tempo || settings.idle !== 'keep' || settings.between !== 'keep';
@@ -317,7 +317,14 @@
     return field;
   }
   const percent = value => Math.round(value * 100) + '%';
+  let miniAt = 0;
   function updateVolumeReadout(inRace, kmh) {
+    if (settings.mini && ref.miniTitle && (performance.now() >= miniAt || !requested)) {
+      miniAt = performance.now() + 250;
+      const detail = ownsMusic && requested && inRace && (settings.tempo || settings.reactive)
+        ? [settings.reactive ? percent(level) : '',settings.tempo ? audio.playbackRate.toFixed(2)+'×' : ''].filter(Boolean).join(' · ') : '';
+      if (ref.miniTitle.dataset.live !== detail) ref.miniTitle.dataset.live = detail;
+    }
     if (!ref.dialog?.open) return;
     const effective = ownsMusic && requested && !audio.paused ? level : 0;
     const measured = percent(effective);
@@ -683,11 +690,16 @@
     seek.disabled = true;
     seek.setAttribute('aria-label', 'Song position');
     const elapsed = element('output', '0:00');
+    let dragging = false;
+    seek.addEventListener('pointerdown', () => { dragging = true; });
+    for (const type of ['pointerup','pointercancel','blur']) window.addEventListener(type, () => {
+      if (dragging) { dragging = false; updatePosition(); }
+    });
     function updatePosition() {
       if (!dialog.open) return;
       seek.disabled = !Number.isFinite(audio.duration);
       seek.max = seek.disabled ? '0' : String(Math.floor(audio.duration));
-      if (document.activeElement !== seek) seek.value = String(Math.floor(audio.currentTime));
+      if (!dragging) seek.value = String(Math.floor(audio.currentTime));
       elapsed.textContent = formatTime(audio.currentTime) + (seek.disabled ? '' : ' / ' + formatTime(audio.duration));
     }
     ref.updatePosition = updatePosition;
@@ -817,7 +829,7 @@
   window.addEventListener('keydown', event => {
     if (!event.altKey || event.ctrlKey || event.metaKey || event.target?.closest?.('input,textarea,select,[contenteditable]')) return;
     const open = document.querySelector('dialog[open]');
-    if (open && open !== ref.dialog) return;
+    if (open && !ref.dialog?.open) return;
     const actions = { KeyM: () => lab.openMusicPlayer(), KeyP: togglePlayback, KeyN: next,
       ArrowUp: () => adjustVolume(0.05), ArrowDown: () => adjustVolume(-0.05) };
     const action = actions[event.code];
