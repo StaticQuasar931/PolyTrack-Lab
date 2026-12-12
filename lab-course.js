@@ -37,10 +37,11 @@
     const restore=returnSettings||lab.getSettings();sessionStorage.setItem(sessionKey,JSON.stringify({trackId:id,ruleKey:course.ruleKey,returnSettings:restore}));sessionStorage.setItem(pendingKey,JSON.stringify({trackId:id,ruleKey:course.ruleKey}));
     try{lab.applySettings(course.physics);}catch(error){sessionStorage.removeItem(sessionKey);sessionStorage.removeItem(pendingKey);throw error;}
   };
-  lab.restoreCourseRun=async record=>{
+  lab.restoreCourseRun=async (record,isCurrent=()=>true)=>{
     if(!record.courseRules||lab.trackActions?.trackId!==record.trackId)throw Error('Open this course before restoring its saved rules.');
     const code=await lab.trackActions.exportTrack(),course=lab.validateLabCourse({...record.courseRules,code});
     if(!record.physicsKey.endsWith('~course:'+lab.courseRuleKey(course)))throw Error('The saved course rules do not match this run.');
+    if(!isCurrent())return;
     register(course,record.trackId);return lab.startCourse(record.trackId);
   };
   const sectionValues=()=>{const values={...context.physics};for(const section of context.checkpoints)if(section.after<=checkpoint)Object.assign(values,section.values);return values;};

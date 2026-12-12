@@ -69,10 +69,18 @@ const pages = {
 
 - [Physics and presets](physics.md)
 - [Controls, shortcuts and wheel](controls.md)
+- [Quick start](help.md)
 - [Tracks, records and replay features](features.md)
 - [Music player](music.md)
 - [Versioned changelog](changelog.md)
 - [Play PolyTrack Lab](../index.html)`],
+  help: ['Quick start', `## Your first drive
+
+- Open Physics Lab. Choose Arcade for stronger brakes and grip, Gentle for a calmer ride, or Low gravity for bigger jumps. Choose Apply physics, then Play. Reset all clears locks and puts the original values in the draft. Apply to use them.
+- In a normal race open the physics label at the top right for Lab Tools. Choose Physics Lab to edit, then Apply & restart run to try the new setup. Undo reverses a draft change. Save a copy keeps the previous setup. [All values and limits](physics.md)
+- Open Music player with Alt+M and try Speed Test. Alt+P pauses or plays. Alt+N skips. Turn on Volume follows speed or try Overdrive in Tempo lab. Master volume is the ceiling. [Music and shortcuts](music.md)
+- To practice alone, leave ghosts unselected. For a challenge, choose a recording in Kodub top 100 and press Play. Watch lets you study a line. Select a local time to rematch or see what you changed. [Records and tracks](features.md)
+- Runs stay on this device. Keep the same browser profile and site address to find your saves. [Controls](controls.md)`],
   physics: ['Physics and presets', `Open Physics Lab from home or Lab Tools during a normal race. Draft changes take effect after Apply physics or Apply & restart run. Advanced tuning offers Normal, Extended, Advanced and Sandbox. The table reports slider minimum, maximum for each range, and step size. Vehicle studio uses the same fields marked by body, wheel, car and suspension labels.
 
 ${table(['In-game label','Original default','Minimum','Normal max','Extended max','Advanced max','Sandbox max','Step','Unit','Effect'],rows)}
@@ -99,7 +107,7 @@ Enable all extras turns on boost, slide, jump and an extra air jump in the draft
 
 - Release 1–9 to toggle the matching rank. 0 toggles rank 10. Number pad digits work too.
 - Hold two digits together, such as 5 and 8, to add every available ghost from rank 5 through rank 8 inclusive.
-- = runs Add 10. An empty selection picks the top ten available ghosts and repeating adds the next ten. Select available adds every playable recording. Clear empties the selection.
+- = runs Add 10. It adds up to ten more playable ghosts within this preview's limit. Fill to 12 or Fill to 20 selects available recordings up to that limit. Clear empties the selection.
 - Use the native Play button to race selected ghosts or Watch to view them. Right-click an individual row for replay actions.
 
 ## TAS practice
@@ -114,7 +122,7 @@ Default Logitech PRO mapping: A selects or plays, B goes back, X resets to check
 
 ## Native Settings
 
-These settings govern the native game. The Music player’s Maximum volume is separate from the native Music volume slider.
+These settings govern the native game. The Music player’s Master volume is separate from the native Music volume slider.
 
 ${table(['Setting','Default','Choices or range'],nativeSettings)}
 
@@ -134,9 +142,9 @@ See [Music player](music.md) for audio hotkeys.
 
 ## Records and ghosts
 
-- Local Lab times are device-only and separated by setup. Recent runs keeps up to 200 summaries with a 1 MiB compatible recent replay budget. A run can restore its saved setup explicitly. Watch and Race retain your active settings. Ghosts use their own recorded physics.
+- Local Lab times are stored on this device. PB per setup shows one best time for each ruleset. Latest runs and Fastest runs show up to 200 recent finishes with a 1 MiB budget for compatible replays. Filter by Current setup, Original Physics, Custom Physics, TAS Practice or Course rules. A +0.250 s vs PB label means a quarter second slower than your best with that exact setup and course. Click a time for details. Play again uses the matching active setup. Use setup & play restores another setup explicitly. Watch and Race keep your active settings. Each ghost follows its own recorded physics.
 - Rolling Hills Racer shows (StaticQuasar931) Ranked Top 100 as a separate dated, verified reference. Its Ranked best is 18.611 s, ahead of the saved Kodub best of 18.616 s. Ranked replay files are unavailable for this board. Other tracks use Kodub Top 100, a dated public reference. At this build’s capture cycle, ${audit.inventoryCount} identities are audited, including empty boards. Compare stock times against a saved snapshot. A listed position applies only within that snapshot. Unsupported or missing recordings are marked unavailable.
-- Ghost Party starts above ten and warns after 10, 20, 40, 50, 100, then each additional 50. Opt-in is per track and browser session. There is no fixed race cap after opt-in. The Top 100 selection is limited by the recordings in that board. Up to 100 moving ghosts have been browser tested. Very large races can freeze or crash the browser.
+- The normal limit is 10. Selecting ghost 11 asks for Ghost Party consent per track in this tab. The limit stays fixed for that preview. Lab samples 30 foreground frame intervals after home opens. It allows 20 if the 90th percentile is at most 34 ms, otherwise 12. With no sample the limit is 12. This estimate cannot guarantee a smooth race. Loaded counts require native playback frames. Unavailable recordings cannot be selected.
 - Native replays cannot capture proportional wheel input or Lab extra mechanic inputs. TAS and track-rule runs have separate record contexts. Times and setup metadata can still be saved.
 - Browser data is isolated per origin. Switching between localhost and Pages does not carry your saves. No Lab result upload, Firebase, Ranked account or online multiplayer is required.
 
@@ -148,7 +156,7 @@ Garage and Editor retain the original tools. Terms & Privacy describes the site�
 
 ${table(['Control','Default and behavior'],[
 ['Playlist','Race Mix by default. All songs, Race Mix, Vocal hits, Night Drive, Neon Circuit, Scenic Drives, Cruise, Grind, High Speed, Speed Test, Drum & Bass, After Hours, Guitar Drive, and Liked songs are available. Search matches titles and artists in the selected playlist and offers Search all songs when matches exist elsewhere.'],
-['Featured playlists','Speed Test, Race Mix and Vocal hits start with one click and use the selected playlist after the existing queue.'],
+['Featured playlists','Speed Test, Cruise, Grind and High Speed start with one click and use the selected playlist after the existing queue.'],
 ['Tempo follows speed','Off by default, in Tempo lab. Lab songs play at 1.00× at 0 km/h and ease to Maximum playback rate by the selected Speed for maximum tempo in a run or replay. Between tracks they return to 1.00×.'],
 ['Maximum playback rate','1.25× by default, adjustable from 1.00× to 3.00× in 0.05× steps.'],
 ['Tempo response','Linear by default. Early boost raises the tempo earlier. Late boost raises it later.'],
@@ -179,6 +187,10 @@ ${music}
 [CC BY 4.0 license](https://creativecommons.org/licenses/by/4.0/)
 `],
   changelog: ['Versioned changelog', `## 1.20.0
+
+- Added a measured 12 or 20 ghost limit after opt-in, a buffering fix and capture matching. Ten remains the normal limit.
+- Local times can filter by ruleset and show exact setup PB differences. Play again starts a matching run.
+- Extra Tracks loads the visible results first and keeps keyboard focus when marking a favorite.
 
 - Added Linked intensity, single-edit Undo, Save a copy and the Advanced range between Extended and Sandbox.
 - Added independent volume curves, one-click mixes and playback position recovery. Public Spotify opens in a separate tab.
@@ -241,7 +253,7 @@ ${music}
 
 ## Planned or out of scope
 
-Track-specific music scaling from first-place run graphs and new physics range tiers are outside the current build.
+Track-specific scaling from first-place runs, local audio imports and Spotify tempo control are unavailable.
 `]
 };
 

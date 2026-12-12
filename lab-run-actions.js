@@ -9,14 +9,20 @@
   function open(heading){dialogToken++;title.textContent=heading;content.replaceChildren();actions.replaceChildren();status.textContent='';if(!dialog.open)dialog.showModal();button('Back',()=>dialog.close());return dialogToken;}
   function details(values){if(!values){content.append(make('p','','This older run has no recoverable physics settings.'));return;}const dl=make('dl','lab-run-values');for(const f of lab.fields){if(values[f.key]!==f.default){dl.append(make('dt','',f.label),make('dd','',values[f.key]+f.unit));}}if(!dl.children.length)content.append(make('p','','Original physics. Nothing changed.'));else content.append(dl);}
   async function codeFor(trackId){if(lab.trackActions?.trackId!==trackId)throw Error('Open this track before using its run.');return lab.trackActions.exportTrack();}
-  async function restart(record,type){if(record.courseRules)return lab.restoreCourseRun(record);const code=await codeFor(record.trackId);if(type==='local-watch'||type==='local-race')lab.ensureGhostsVisible?.();sessionStorage.setItem(key,JSON.stringify({type,trackId:record.trackId,runId:record.runId,code}));try{await lab.restoreRunSettings(record);}catch(error){sessionStorage.removeItem(key);throw error;}}
+  async function restart(record,type){
+    const request=dialogToken,target=lab.trackActions;
+    const current=()=>dialog.open&&request===dialogToken&&target===lab.trackActions;
+    if(record.courseRules)return lab.restoreCourseRun(record,current);
+    const code=await codeFor(record.trackId);
+    if(!current())return;
+    if(type==='local-watch'||type==='local-race')lab.ensureGhostsVisible?.();sessionStorage.setItem(key,JSON.stringify({type,trackId:record.trackId,runId:record.runId,code}));try{await lab.restoreRunSettings(record);}catch(error){sessionStorage.removeItem(key);throw error;}}
 
   // A time is comparable only within the exact course and physics key.
   lab.describeRun = record => {
     const key=String(record.physicsKey||'');
     const rule=key.match(/~course:([^~]+)/)?.[1];
     const tas=!!record.practice||key.includes('~tas');
-    const original=/^stock(?:~|$)/.test(key)&&!rule&&!key.includes('~wheel-analog');
+    const original=/^(?:stock|default)(?:~|$)/.test(key)&&!rule&&!key.includes('~wheel-analog');
     const kind=tas?'TAS Practice':rule?'Course rules':original?'Original Physics':key?'Custom Physics':'Earlier setup';
     const parts=[kind];
     if(rule)parts.push('Version '+rule.slice(0,8));

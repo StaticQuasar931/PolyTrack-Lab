@@ -10,6 +10,8 @@ The original Kodub logo, menus, buttons, fonts, colors, loading screen and butto
 
 ## Quick drive
 
+[Play](https://staticquasar931.github.io/PolyTrack-Lab/) · [Quick start](reference/help.md)
+
 Open **Physics Lab** and choose **Arcade** for more grip or **Original** to return to stock. Apply, then open **Play**. Each setup has its own best time on this device.
 
 Use **Linked intensity** to scale acceleration, braking and grip from 50% to 150%. Locked or manually edited values stay put. **Save a copy** keeps your draft without applying it. **Undo** reverses one edit. The Normal, Extended, Advanced and Sandbox ranges change slider ceilings without clipping your saved values.
@@ -40,7 +42,7 @@ Open **Lab track tools** from Custom tracks, a track's pre-race panel, or **Lab 
 
 The Extra Tracks header offers **Submit a track**. It prepares a copy/download containing only the chosen track, optional recommended physics, and the text you enter. Email draft, Discord, and the existing feedback form use the contact links published on Static's website. Nothing is automatically uploaded or sent. Publication of submissions remains a manual review process.
 
-Every track has **Local Lab times** and **Kodub top 100** tabs. The local experiment board ranks your personal best from each physics setup together, showing the mode and numbered save without verification colors or waiting states. The race HUD place belongs to the current setup; the experiment board compares the setups. Switch to **Recent runs** for up to 200 completed runs, including slower runs and superseded PBs. Compatible recent replays retain their exact car style within a 1 MiB replay budget. Older replay data can age out while its run summary remains. Each setup's PB stays separately saved. Click or right-click a run to inspect its settings, restore them and play the same track, or watch a compatible replay. Each recording runs its own saved physics in an isolated engine. Watch and Race keep your active setup; only **Use setup & play** replaces it. Old saves are preserved and decoded when their physics fingerprint is recognizable.
+Local Lab times are stored on this device. PB per setup shows one best time for each ruleset. Latest runs and Fastest runs show up to 200 recent finishes with a 1 MiB budget for compatible replays. Filter by Current setup, Original Physics, Custom Physics, TAS Practice or Course rules. A +0.250 s vs PB label means a quarter second slower than your best with that exact setup and course. Click a time for details. Play again uses the matching active setup. Use setup & play restores another setup explicitly. Watch and Race keep your active settings. Each ghost follows its own recorded physics. Older saves keep their existing formats.
 
 The public tab shows a colored saved-result count, capture date and reported total. Click a result to watch its bundled Kodub replay with the recorded car style, or race its Original ghost using your custom car. A missing recording is labeled unavailable. Public replays always use Original physics in their own engine; your car can use another setup. Original personal bests can be compared with the saved top 100, but a slower time cannot establish an overall Kodub rank. No local time is uploaded. Refresh public data with `npm run refresh-replays`; it respects API rate limits and keeps each replay file below 20 MB. Use `npm run resume-replays` to finish an interrupted download without re-fetching completed track files.
 
@@ -50,7 +52,7 @@ See [Tracks and records](reference/features.md) for current coverage and [the re
 
 ## Saves and online content
 
-Scores, replays, profiles, and physics settings stay in this browser's local storage. Each physics setup has separate records and the lab board compares their PBs. Returning to an earlier setup restores its records. Clearing browser data removes saves. Saves belong to the website address you use, so localhost and a published site have separate saves. Enter or Space starts the selected track from its pre-race screen; typing fields, focused buttons, and leaderboard rows keep their usual keyboard behavior. Space on a ghost row selects that ghost without starting a race.
+Scores, replays, profiles, and physics settings stay in this browser's local storage. Each physics setup has separate records and the local board shows their PBs. Returning to an earlier setup restores its records. Clearing browser data removes saves. Saves belong to the website address you use, so localhost and a published site have separate saves. Enter or Space starts the selected track from its pre-race screen; typing fields, focused buttons, and leaderboard rows keep their usual keyboard behavior. Space on a ghost row selects that ghost without starting a race.
 
 There is no Firebase connection, ranked service, account login, score upload, or online multiplayer. The network allow-list permits local assets, public Kodub weekly-track downloads, and the exact Google Analytics measurement destination. The original online submission methods are replaced with device-only adapters. No paid backend or billing credentials are included.
 
@@ -107,14 +109,16 @@ Wheel menu navigation highlights the selected control with a bright inset border
 
 ## Ghost Party and public snapshot refresh
 
+The normal limit is 10. Selecting ghost 11 asks for Ghost Party consent per track in this tab. The limit stays fixed for that preview. Lab samples 30 foreground frame intervals after home opens. It allows 20 if the 90th percentile is at most 34 ms, otherwise 12. With no sample the limit is 12. This estimate cannot guarantee a smooth race. Loaded counts require native playback frames. Unavailable recordings cannot be selected.
+
 Ghost Party keeps the player’s active setup and each public ghost’s Original physics. The in-race count comes from native ghost objects. Downloads and decoding share a two-task queue, replay captures have a bounded four-track cache, and decoded templates have a 32-entry cache. Each launch creates fresh native playback instances so cached mutable state cannot freeze a later race. Missing or engine-unsupported recordings remain visible as unavailable and cannot be selected.
 
 Run `npm run refresh-all-public` to inventory every native official/community ID, Extra Tracks entry, native built-in course, and weekly selection, with exact-ID deduplication. The refresh always rechecks times and reuses validated cached recordings only when ID and finish time match. It checkpoints each outcome in `snapshots/refresh-audit.json`. `--continue` resumes from that audit. `--retry-unsupported` uses the existing per-row availability workflow only for successful responses containing engine-unsupported styles; it does not bypass denied requests or accept invalid replay payloads. Denied or inconsistent captures retain their last-good dated files.
 
-Run `node scripts/validate-public-refresh.mjs --finalize` after a refresh to verify inventory coverage, per-board capture dates, replay alignment, and retained stale dates. A partial refresh is explicitly marked incomplete, with exact stale IDs. See LOCAL-REVIEW.md for this release’s actual browser evidence, coverage and exceptions.
+Run `node scripts/validate-public-refresh.mjs --finalize` after a refresh to verify inventory coverage, per-board capture dates, replay alignment, and retained stale dates. A partial refresh is explicitly marked incomplete, with exact stale IDs. See the [dated audit](snapshots/refresh-audit.json) for the last attempt and exceptions. On December 12, 2026 the inventory had 358 IDs. 350 populated and 7 empty captures were retained from December 5 and 6. Kodub declined the missing fallax II board. No boards were newly captured on December 12.
 
 ## Version 1.11: Ghost Party and featured tracks
 
-Ghost Party has no fixed car cap after explicit opt-in. Warnings appear when passing 10, 20, 40, 50, 100 and each additional 50 ghosts. Use Add 10 or Select available; a saved Top 100 board has at most 100 recordings. Actual driving was tested with 10, 20 and 100 distinct moving Original ghosts alongside a custom player. Higher counts are untested, and warnings cannot prevent a browser freeze or crash. Use normal limit returns to ten.
+Version 1.11 used warning milestones without a fixed cap. Version 1.20 replaces them with the preview limit described above.
 
-In 1.11, Featured tracks was a separate panel. In 1.12, Community tracks shows both courses in its Events row. The public Extra Tracks catalog is synced from a pinned Ranked revision through npm run sync-extra-tracks and the six-hour workflow. It copies public course assets and catalog fields only. Failed downloads retain the saved catalog; native launch verifies track identity. See LOCAL-REVIEW.md and extra-tracks/sync-status.json for the actual checked revision, coverage and test evidence.
+In 1.11, Featured tracks was a separate panel. In 1.12, Community tracks shows both courses in its Events row. The public Extra Tracks catalog is synced from a pinned Ranked revision through npm run sync-extra-tracks and the six-hour workflow. It copies public course assets and catalog fields only. Failed downloads retain the saved catalog; native launch verifies track identity. See extra-tracks/sync-status.json for the actual checked revision, coverage and test evidence.

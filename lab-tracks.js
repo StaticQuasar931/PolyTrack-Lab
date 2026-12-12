@@ -28,15 +28,7 @@
       void loadCounts();
       const [entries,module]=await Promise.all([lab.getExtraTracks(),import('./extra-tracks/catalog-ui.js'+revision)]);
       browser=module.mountExtraTracks({document,root:document.body,entries,
-        onPlay:async (entry,options)=>{
-          const parsed=await lab.saveExtraTrack(entry,options);
-          if(!options.isCurrent())return;
-          await new Promise(requestAnimationFrame);
-          if(!options.isCurrent())return;
-          const cards=[...document.querySelectorAll('.track-selection-ui .tracks-container.no-group-containers .track-title p')].filter(title=>title.textContent.trim()===parsed.trackMetadata.name.trim());
-          if(cards.length===1)cards[0].closest('button').click();
-          else await lab.playExtraTrack(entry,options);
-        },
+        onPlay:(entry,options)=>lab.previewExtraTrack(entry,options),
         onSave:(entry,options)=>lab.saveExtraTrack(entry,options),
         getPersonalBests:lab.getCatalogBests,onRetryCounts:loadCounts,
         isLoaded:entry=>lab.isExtraTrackSaved(entry),

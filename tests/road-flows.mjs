@@ -66,7 +66,7 @@ try {
     await music.waitFor();
   };
   stage = 'mobile home';
-  await page.goto('http://127.0.0.1:' + server.address().port + '/', { waitUntil: 'domcontentloaded' });
+  await page.goto('http://localhost:' + server.address().port + '/', { waitUntil: 'domcontentloaded' });
   await page.locator('body[data-lab-scene=home] .lab-home-button').waitFor();
   assert.ok(await page.evaluate(() => navigator.maxTouchPoints > 0 &&
     matchMedia('(pointer: coarse)').matches && matchMedia('(prefers-reduced-motion: reduce)').matches));
@@ -108,7 +108,7 @@ try {
   assert.equal(await hi.inputValue(), '25');
   await hi.fill('80');
   await music.getByLabel('Volume response').selectOption('early');
-  await tap(music.locator('.lab-music-tempo > summary'));
+  await tap(music.locator('.lab-music-tempo > summary').filter({hasText:/^Tempo lab$/}));
   await tap(button('Overdrive'));
   assert.equal(await slider('Maximum playback rate').inputValue(), '300');
   await music.getByLabel('Speed for maximum tempo').selectOption('120');

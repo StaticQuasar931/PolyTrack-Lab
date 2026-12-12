@@ -312,6 +312,20 @@
   lab.getEditorTrackCode=()=>{const exporter=lab.editorActions?.exportTrack||lab.trackActions?.exportTrack;if(!exporter)throw Error('Open a track or the editor first.');return exporter();};
   lab.inspectCourseCode=code=>{if(!runtime)throw Error('The game is still starting.');const parsed=runtime.parseTrack(code);if(!parsed)throw Error('Invalid PolyTrack course.');return {trackId:parsed.trackData.getId(),name:parsed.trackMetadata.name,author:parsed.trackMetadata.author};};
   lab.getNativeReservedBindingCodes=()=>runtime?.getNativeReservedCodes?.()||[];
+  // Native saves are indexed by title. A preview must never replace an unrelated import.
+  function cacheCourse(parsed,explicit=false) {
+    const id=parsed.trackData.getId();
+    if(runtime.isCustomTrack?.(id))return true;
+    if(runtime.hasCustomName?.(parsed.trackMetadata.name)){
+      if(explicit)throw Error('Another course has this name. Rename your local copy first, or choose Play without saving.');
+      return false;
+    }
+    if(!runtime.saveTrack||runtime.saveTrack(parsed.trackMetadata,parsed.trackData)===false){
+      if(explicit)throw Error('This course could not be saved locally');
+      return false;
+    }
+    return true;
+  }
   function parseTrackCode(code, expectedTrackId = null) {
     if (!runtime) throw Error('The game is still starting. Please try again.');
     if (typeof code !== 'string' || code.length > 4 * 1024 * 1024 || !/^PolyTrack[0-9A-Za-z+/_=-]+$/.test(code.trim())) throw Error('Invalid PolyTrack course code');
@@ -321,7 +335,7 @@
     const id = parsed.trackData.getId();
     if (expectedTrackId !== null && id !== expectedTrackId) throw Error('Track identity does not match the selected course');
     lab.rememberTrackName(id, parsed.trackMetadata.name);
-    if (typeof runtime.saveTrack !== 'function' || runtime.saveTrack(parsed.trackMetadata, parsed.trackData) === false) throw Error('This course could not be saved locally');
+    cacheCourse(parsed);
     return parsed;
   }
   lab.playTrackCode = (code, expectedTrackId = null) => {
@@ -368,8 +382,7 @@
   lab.saveExtraTrack = async (entry, {isCurrent} = {}) => {
     const parsed = await prepareExtraTrack(entry);
     if (isCurrent && !isCurrent()) return;
-    if (!runtime.saveTrack || runtime.saveTrack(parsed.trackMetadata, parsed.trackData) === false) throw Error('This track could not be saved locally');
-    savedExtraTracks.add(parsed.trackData.getId());
+    if(cacheCourse(parsed,true))savedExtraTracks.add(parsed.trackData.getId());
     return parsed;
   };
   lab.saveTrainingTrack = async (entry, isCurrent=()=>true) => {
@@ -380,15 +393,22 @@
     const parsed=runtime.parseTrack((await response.text()).trim());
     if(!parsed||parsed.trackData.getId()!==entry.trackId)throw Error('Training course identity check failed');
     if(!isCurrent())return;
-    if(!lab.isExtraTrackSaved(entry)&&runtime.saveTrack?.(parsed.trackMetadata,parsed.trackData)===false)throw Error('The training course could not be saved');
+    cacheCourse(parsed);
     lab.rememberTrackName(entry.trackId,parsed.trackMetadata.name);
     return parsed;
   };
   lab.isExtraTrackSaved = entry => !!(runtime?.isCustomTrack?.(entry?.trackId) || savedExtraTracks.has(entry?.trackId));
+  lab.previewExtraTrack = async (entry,{isCurrent}={})=>{
+    const selector=document.querySelector('.track-selection-ui:not(.hidden)');
+    const parsed=await prepareExtraTrack(entry);
+    if(isCurrent&&!isCurrent()||!selector?.isConnected||selector.classList.contains('hidden'))return;
+    if(cacheCourse(parsed))savedExtraTracks.add(parsed.trackData.getId());
+    selector.labPreviewTrack(parsed.trackMetadata,parsed.trackData.environment,async()=>parsed.trackData,'custom',parsed.trackData.getId(),entry.thumbnailPath||entry.thumbnailUrl);
+  };
   lab.playExtraTrack = async (entry, {isCurrent} = {}) => {
     const parsed = await prepareExtraTrack(entry);
     if (isCurrent && !isCurrent()) return;
-    if (runtime.saveTrack?.(parsed.trackMetadata, parsed.trackData) !== false) savedExtraTracks.add(parsed.trackData.getId());
+    if (cacheCourse(parsed)) savedExtraTracks.add(parsed.trackData.getId());
     runtime.playTrack(parsed.trackMetadata, parsed.trackData);
   };
   // A single validated pass through the current setup, scoped to one catalog rebuild.
@@ -471,7 +491,7 @@
     const parsed = runtime.parseTrack(code.trim());
     if (!parsed) throw Error('The weekly track is not supported by PolyTrack 0.6.3');
     if (parsed.trackData.getId() !== current.trackId) throw Error('Weekly track identity does not match the official selection');
-    runtime.saveTrack?.(parsed.trackMetadata, parsed.trackData);
+    cacheCourse(parsed);
     runtime.playTrack(parsed.trackMetadata, parsed.trackData);
   };
   function validateWeekly(value, live) {

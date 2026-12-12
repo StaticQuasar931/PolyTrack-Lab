@@ -106,7 +106,7 @@ async function drive(engine, url, label) {
  await page.waitForFunction(()=>window.roadAudio()?.time>.15&&window.roadAudio()?.level>0);
  console.log(label,'song start ms',Date.now()-songAt,await sound());
  await mp.getByRole('switch',{name:'Volume follows speed'}).click();
- await mp.locator('.lab-music-tempo > summary').click();
+ await mp.locator('.lab-music-tempo > summary').filter({hasText:/^Tempo lab$/}).click();
  await mp.getByRole('switch',{name:'Tempo follows speed'}).click();
  await mp.locator('[aria-label="Maximum playback rate"]').press('End');
  await mp.getByLabel('Speed for maximum tempo').selectOption('120');
@@ -141,8 +141,9 @@ async function drive(engine, url, label) {
  assert.equal(await mp.getByLabel('Search songs').inputValue(),'wasd');
  await page.keyboard.press('Escape');await mp.waitFor({state:'hidden'});
  await check();
- await page.keyboard.press('KeyT');
+ const restartAt=Date.now();await page.keyboard.press('KeyT');
  await page.waitForFunction(()=>window.PolyTrackLab.getPracticeState().frame<200);
+ console.log(label,'restart ms',Date.now()-restartAt);
  // Hold without new key events to catch a panel clearing the worker's throttle.
  await page.keyboard.down('ArrowUp');
  await page.waitForFunction(()=>window.PolyTrackLab.getPracticeState().frame>120);
@@ -157,9 +158,9 @@ async function drive(engine, url, label) {
  console.log(label,'PASS native Summer 1 play + retry');
  if(label!=='pages'){
  const exit=async()=>{await button('Exit').click();await page.locator('.track-selection-ui').waitFor();await check()};
- await button('Next Track').click();
+ const nextAt=Date.now();await button('Next Track').click();
  await page.waitForFunction(()=>document.querySelector('#ui').innerText.includes('Summer 2')&&document.body.dataset.labScene==='game');
- await check();await page.keyboard.down('ArrowUp');await page.waitForFunction(()=>window.PolyTrackLab.getPracticeState().frame>350);await page.keyboard.up('ArrowUp');await check();
+ console.log(label,'Next Track ms',Date.now()-nextAt);await check();await page.keyboard.down('ArrowUp');await page.waitForFunction(()=>window.PolyTrackLab.getPracticeState().frame>350);await page.keyboard.up('ArrowUp');await check();
  await page.keyboard.press('KeyT');await page.waitForFunction(()=>window.PolyTrackLab.getPracticeState().frame<200);await check();
  console.log(label,'PASS Next Track Summer 2 + retry');
  await exit();

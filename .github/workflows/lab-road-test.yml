@@ -14,7 +14,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        browser: [records, chrome, firefox]
+        browser: [flows, preset, records]
     env:
       LAB_ENGINE: ${{ matrix.browser }}
     steps:
@@ -25,7 +25,7 @@ jobs:
         with:
           node-version: 24
       - name: Verify source
-        if: matrix.browser == 'chrome'
+        if: matrix.browser == 'preset'
         run: node scripts/validate-public-refresh.mjs && npm run docs:build && npm test
       - name: Browser dependencies
         if: '!cancelled()'

@@ -120,6 +120,9 @@ launchLab.attachRuntime({parseTrack:code=>{parsedText=code;return {trackMetadata
 await launchLab.saveExtraTrack(entry);assert.equal(saveCount,1);assert.equal(launched,null);assert.equal(launchLab.isExtraTrackSaved(entry),true);
 await launchLab.playExtraTrack(entry);assert.equal(launched.metadata.name,entry.name);assert.ok(parsedText.startsWith('PolyTrack'));
 assert.equal(saveCount,2);
+launchLab.attachRuntime({parseTrack:()=>({trackMetadata:{name:entry.name},trackData:{getId:()=>entry.trackId}}),isCustomTrack:()=>false,hasCustomName:()=>true,saveTrack:()=>assert.fail('Never replace an unrelated import'),playTrack:(metadata,data)=>{launched={metadata,data};}});
+await assert.rejects(launchLab.saveExtraTrack(entry),/Another course/);
+launched=null;await launchLab.playExtraTrack(entry);assert.equal(launched.data.getId(),entry.trackId);
 launchLab.attachRuntime({parseTrack:()=>({trackMetadata:{},trackData:{getId:()=> 'wrong'}}),playTrack:()=>assert.fail('Mismatched identity must not launch')});
 await assert.rejects(launchLab.playExtraTrack(entry),/identity/);
 console.log('PASS: local finish persistence, reload, profile separation, personal attribution, id collisions, corrupt storage, quota fallback, read-only weekly fallback and expiry.');
