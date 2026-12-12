@@ -23,3 +23,22 @@ test('an obsolete capture and a dismissed preview cannot launch a race',async()=
   await assert.rejects(f.lab.playPublicSelection(f.trackId,f.entries,'race'),/track changed/);
   assert.deepEqual(f.calls,[]);
 });
+
+test('device times use only an exact PB and Original never prints a save number',()=>{
+  const {lab,trackId}=fixture(),record={trackId,physicsKey:'stock',saveNumber:5,timeMs:21357};
+  const best={...record,timeMs:20547};
+  assert.equal(lab.describeRun(record).label,'Original Physics');
+  assert.equal(lab.runDelta(record,best),'+0.810 s vs PB');
+  assert.equal(lab.runDelta(best,best),'Setup PB');
+  for(const key of ['stock~tas','stock~course:abc','stock~wheel-analog','a:5'])assert.equal(lab.runDelta({...record,physicsKey:key},best),'');
+  assert.equal(lab.runDelta({...record,trackId:'other'},best),'');
+  assert.equal(lab.describeRun({...record,physicsKey:'stock~tas'}).kind,'TAS Practice');
+  assert.match(lab.describeRun({...record,physicsKey:'custom~course:abcd'}).label,/Version abcd/);
+});
+
+test('clearing the board or closing details during replay preparation cancels dispatch',async()=>{
+  const f=fixture();let open=true;
+  f.lab.decodeSelectedGhost=async()=>{open=false;return {}};
+  await f.lab.playPublicSelection(f.trackId,f.entries,'watch',undefined,()=>open);
+  assert.deepEqual(f.calls,[]);
+});

@@ -123,3 +123,11 @@
 .lab-ghost-tools .button[hidden]{display:none}
 
 #ui .track-info-ui .side-panel>.button.watch[hidden]{display:none!important}
+
+#ui .lab-experiment-tools{display:flex;gap:8px;flex-wrap:wrap}
+#ui .lab-experiment-tools select{min-height:40px;min-width:0;max-width:100%;flex:1 1 134px}
+#ui .lab-experiment-tools select:focus-visible,#ui .leaderboard-ui .lab-experiment-row:focus-visible{outline:3px solid #fff;outline-offset:-3px}
+#ui .lab-experiment-label{gap:4px;overflow-wrap:anywhere}
+#ui .lab-experiment-label small,#ui .lab-setup-delta{font:16px ForcedSquare,Arial,sans-serif;color:inherit}
+#ui .lab-setup-delta{display:block;text-align:right;margin-top:4px}
+#ui .leaderboard-ui[data-lab-leaderboard] .lab-experiment-row{clip-path:none}

@@ -71,8 +71,11 @@ async function drive(engine, url, label) {
  await dialog.waitFor();
  await dialog.locator('.ptlab-preset').filter({hasText:'Arcade'}).click();
  await dialog.locator('.ptlab-section-link').filter({hasText:'Advanced tuning'}).click();
+ await dialog.locator('.ptlab-advanced[open] > summary:focus').waitFor();
  await dialog.locator('#ptlab-number-braking').fill('2.8');
+ await page.waitForFunction(()=>document.querySelector('#ptlab-number-braking').valueAsNumber===2.8);
  await dialog.getByRole('button',{name:/^Lock Tire grip/}).click();
+ console.log(label,'before intensity',await dialog.locator('#ptlab-intensity-preview').innerText(),await dialog.locator('#ptlab-number-braking').inputValue());
  await dialog.locator('#ptlab-intensity').press('End');
  const number=key=>dialog.locator('#ptlab-number-'+key).inputValue().then(Number);
  assert.equal(await number('acceleration'),2.3);assert.equal(await number('braking'),2.8);assert.equal(await number('grip'),1.5);
@@ -268,14 +271,14 @@ async function profile(engine, slow){
  }finally{await browser.close()}
 }
 try{
- if(process.env.LAB_ENGINE==='preset'){
+ if(['preset','records'].includes(process.env.LAB_ENGINE)){
    const {presetDrive}=await import('./road-preset.mjs');
    const browser=await chromium.launch({channel:'chrome',headless:false,args:['--enable-unsafe-swiftshader','--use-angle=swiftshader','--no-sandbox']});
    try{
      const page=await browser.newPage({viewport:{width:1100,height:700}});
      page.setDefaultTimeout(60000);
      const errors=[];page.on('pageerror',e=>{console.log(e.message);errors.push(e.message)});
-     try{await page.goto('http://localhost:8087/');await page.locator('.main-buttons-container .lab-home-button').waitFor();await presetDrive(page);assert.deepEqual(errors,[])}
+     try{await page.goto('http://localhost:8087/');await page.locator('.main-buttons-container .lab-home-button').waitFor();if(process.env.LAB_ENGINE==='records')await (await import('./road-records.mjs')).recordDrive(page);else await presetDrive(page);assert.deepEqual(errors,[])}
      catch(e){console.error(e,await page.evaluate(()=>document.body.innerText.slice(-1200)));throw e}
    }finally{await browser.close()}
  }

@@ -10,31 +10,63 @@
   function details(values){if(!values){content.append(make('p','','This older run has no recoverable physics settings.'));return;}const dl=make('dl','lab-run-values');for(const f of lab.fields){if(values[f.key]!==f.default){dl.append(make('dt','',f.label),make('dd','',values[f.key]+f.unit));}}if(!dl.children.length)content.append(make('p','','Original physics. Nothing changed.'));else content.append(dl);}
   async function codeFor(trackId){if(lab.trackActions?.trackId!==trackId)throw Error('Open this track before using its run.');return lab.trackActions.exportTrack();}
   async function restart(record,type){if(record.courseRules)return lab.restoreCourseRun(record);const code=await codeFor(record.trackId);if(type==='local-watch'||type==='local-race')lab.ensureGhostsVisible?.();sessionStorage.setItem(key,JSON.stringify({type,trackId:record.trackId,runId:record.runId,code}));try{await lab.restoreRunSettings(record);}catch(error){sessionStorage.removeItem(key);throw error;}}
+
+  // A time is comparable only within the exact course and physics key.
+  lab.describeRun = record => {
+    const key=String(record.physicsKey||'');
+    const rule=key.match(/~course:([^~]+)/)?.[1];
+    const tas=!!record.practice||key.includes('~tas');
+    const original=/^stock(?:~|$)/.test(key)&&!rule&&!key.includes('~wheel-analog');
+    const kind=tas?'TAS Practice':rule?'Course rules':original?'Original Physics':key?'Custom Physics':'Earlier setup';
+    const parts=[kind];
+    if(rule)parts.push('Version '+rule.slice(0,8));
+    if(!original&&record.presetId!==0)parts.push(record.setupName||record.setupLabel?.split(' · Course rules')[0]?.split(' · TAS practice')[0]||record.presetName);
+    if(key.includes('~wheel-'))parts.push(key.includes('~wheel-analog')?'Wheel Modified':'Wheel Original');
+    if(!original&&record.saveNumber)parts.push('Save #'+record.saveNumber);
+    return {kind,label:parts.filter(Boolean).join(' · '),course:!!rule,original};
+  };
+  lab.runDelta = (record,best) => {
+    if(!record.physicsKey||record.trackId!==best?.trackId||record.physicsKey!==best?.physicsKey||
+        !Number.isSafeInteger(record.timeMs)||!Number.isSafeInteger(best.timeMs))return '';
+    const delta=record.timeMs-best.timeMs;
+    return delta===0?'Setup PB':delta>0?'+'+(delta/1000).toFixed(3)+' s vs PB':'';
+  };
   lab.showRunDetails=record=>{
-    open(`${time(record.timeMs)} · ${record.setupLabel||record.presetName}`);
-    content.append(make('p','lab-run-meta',`${record.nickname || 'Anonymous'} (you) · ${record.saveNumber?'Save #'+record.saveNumber:'Earlier save'} · ${new Date(record.date).toLocaleString(undefined,{dateStyle:'short',timeStyle:'medium'})}`));
+    open(`${time(record.timeMs)} · ${lab.describeRun(record).label}`);
+    content.append(make('p','lab-run-meta',`${record.nickname || 'Anonymous'} (you) · ${new Date(record.date).toLocaleString(undefined,{dateStyle:'short',timeStyle:'medium'})}`));
     details(record.physicsValues);
     if(record.wheel){const steering=({digital:"On/off",assisted:"Assisted",proportional:"Proportional"})[record.wheel.steering]||"Proportional",strength=Math.round((record.wheel.steeringStrength??1)*100);content.append(make("p","lab-run-meta",(record.wheel.mode==="modified"?"Wheel Modified: proportional gas and brake-only pedals. ":"Wheel Original: stock car physics, on/off gas and brake/reverse. ")+steering+" steering at "+strength+"%. Time saved locally; wheel replays are unavailable."));}
     if(record.practice)content.append(make("p","lab-run-meta","TAS practice: assisted pacing and steps. Time and settings are saved separately from normal runs; native replay export is unavailable."));
     if(record.courseRules)content.append(make("p","lab-run-meta","Saved course rules: "+record.courseRules.checkpoints.length+" physics sections and "+record.courseRules.objects.length+" Lab objects. Restoring this run restores those rules too."));
-    if(record.physicsValues)button(record.practice?'Use physics & play':'Use setup & play',()=>restart(record,'play'));
+    if(record.physicsKey===lab.getPhysicsKey()&&lab.trackActions?.trackId===record.trackId)button('Play again',()=>{
+      if(lab.trackActions?.trackId!==record.trackId||record.physicsKey!==lab.getPhysicsKey())throw Error('Reopen the current track and setup.');
+      dialog.close();lab.markTrackStarting?.();lab.trackActions.play();
+    });
+    else if(record.physicsValues)button(record.practice?'Use physics & play':'Use setup & play',()=>restart(record,'play'));
     if(record.replayAvailable)button('Watch replay',async()=>{if(lab.trackActions?.trackId!==record.trackId)throw Error('Open this track before watching its replay.');const replay=lab.getLocalReplay(record);if(!replay)throw Error('This recording is unavailable.');lab.ensureGhostsVisible?.();dialog.close();lab.trackActions.watch([replay]);});
-    else content.append(make('p','lab-run-meta',record.physicsValues&&['boost','handbrake','jump'].some(key=>record.physicsValues[key]>0)?'Time and setup saved. Extra control inputs cannot be replayed.':'Time and setup saved. This older run has no retained replay.'));
+    else content.append(make('p','lab-run-meta',record.physicsValues&&['boost','handbrake','jump'].some(key=>record.physicsValues[key]>0)?'Time and setup saved. Extra control inputs cannot be replayed.':'Time and setup saved. No replay was retained for this run.'));
     if(record.replayAvailable)button('Race this ghost',async()=>{if(lab.trackActions?.trackId!==record.trackId)throw Error('Open this track before racing its ghost.');const replay=lab.getLocalReplay(record);if(!replay)throw Error('This recording is unavailable.');lab.ensureGhostsVisible?.();dialog.close();lab.markTrackStarting?.();lab.trackActions.race([replay]);});
   };
-  async function replayFile(trackId){if(!cache.has(trackId)){const work=async()=>{const r=await fetch(`snapshots/replays/${trackId}.json`,{cache:'no-cache',signal:globalThis.AbortSignal?.timeout?.(30000)});if(!r.ok)throw Error('Saved replays could not load. Try again.');if(Number(r.headers?.get?.('content-length'))>=20000000)throw Error('Replay file exceeds the size limit.');const text=await r.text();if(text.length>=20000000)throw Error('Replay file exceeds the size limit.');const v=JSON.parse(text);if(v.trackId!==trackId||v.physics!=='stock'||!Array.isArray(v.entries))throw Error('Invalid replay capture.');return v;};cache.set(trackId,(lab.runGhostTask?lab.runGhostTask(work):work()).catch(error=>{cache.delete(trackId);throw error;}));while(cache.size>4)cache.delete(cache.keys().next().value);}return cache.get(trackId);}
+  async function replayFile(trackId,capturedAt){if(!cache.has(trackId)){const work=async()=>{const r=await fetch(`snapshots/replays/${trackId}.json`,{cache:'no-cache',signal:globalThis.AbortSignal?.timeout?.(30000)});if(!r.ok)throw Error('Saved replays could not load. Try again.');if(Number(r.headers?.get?.('content-length'))>=20000000)throw Error('Replay file exceeds the size limit.');const text=await r.text();if(text.length>=20000000)throw Error('Replay file exceeds the size limit.');const v=JSON.parse(text);if(v.trackId!==trackId||v.physics!=='stock'||!Array.isArray(v.entries))throw Error('Invalid replay capture.');return v;};cache.set(trackId,(lab.runGhostTask?lab.runGhostTask(work):work()).catch(error=>{cache.delete(trackId);throw error;}));while(cache.size>4)cache.delete(cache.keys().next().value);}const pending=cache.get(trackId),capture=await pending;
+    if(capturedAt&&capture.capturedAt!==capturedAt){
+      if(cache.get(trackId)===pending)cache.delete(trackId);
+      throw Error('Capture changed. Reopen this track to refresh recordings.');
+    }
+    return capture;
+  }
   lab.getPublicReplayCapture=replayFile;
-  lab.playPublicSelection=async(trackId,entries,mode='watch',capturedAt)=>{
+  lab.playPublicSelection=async(trackId,entries,mode='watch',capturedAt,isCurrent=()=>true)=>{
     const target=lab.trackActions;
     if(target?.trackId!==trackId)throw Error('Open this track before using its ghosts.');
     if(lab.requestGhostParty&&Array.isArray(entries)&&entries.length&&!await lab.requestGhostParty(trackId,entries.length))return;
     if(!['watch','race'].includes(mode)||!Array.isArray(entries)||!entries.length||entries.length>(lab.getGhostLimit?.(trackId)||10))throw Error('Select ghosts within the enabled race limit.');
-    const capture=await replayFile(trackId);
-    if(capturedAt&&capture.capturedAt!==capturedAt)throw Error('Capture changed. Reopen this track to refresh recordings.');
+    const capture=await replayFile(trackId,capturedAt);
+    if(!isCurrent())return;
     const rows=entries.map(entry=>capture?.entries.find(row=>row.rank===entry.rank&&row.nickname===entry.nickname&&row.timeMs===entry.timeMs&&row.status==='available'));
     if(rows.some(row=>!row))throw Error('One or more selected results have no saved recording. Choose another result.');
     if(lab.trackActions?.trackId!==trackId)throw Error('Open this track before using its ghosts.');
     if(new Set(rows.map(row=>row.recordingId)).size!==rows.length)throw Error('Choose distinct public recordings.');const replays=await Promise.all(rows.map(row=>lab.decodeSelectedGhost?lab.decodeSelectedGhost(trackId,row):lab.decodePublicReplay(row)));
+    if(!isCurrent())return;
     if(lab.trackActions!==target||target.trackId!==trackId)throw Error('The track changed while preparing these ghosts. Select them again.');
     lab.ensureGhostsVisible?.();
     lab.setGhostLaunch?.({trackId,count:replays.length,recordingIds:rows.map(row=>row.recordingId),mode});dialog.close();
@@ -42,14 +74,14 @@
   };
   lab.showPublicReplay=async(trackId,entry,capturedAt)=>{
     const request=open(`#${entry.rank} · ${entry.nickname} · ${time(entry.timeMs)}`);status.textContent='Loading saved replay…';
-    let capture;try{capture=await replayFile(trackId);}catch(error){if(request===dialogToken&&dialog.open)status.textContent=error.message;return;}
+    let capture;try{capture=await replayFile(trackId,capturedAt);}catch(error){if(request===dialogToken&&dialog.open)status.textContent=error.message;return;}
     if(request!==dialogToken||!dialog.open)return;
-    if(capturedAt&&capture.capturedAt!==capturedAt){status.textContent='Capture changed. Reopen this board.';return;}
+    const current=()=>dialog.open&&dialogToken===request;
     const row=capture?.entries.find(r=>r.rank===entry.rank&&r.timeMs===entry.timeMs&&r.nickname===entry.nickname);
     if(!row||row.status!=='available'){status.textContent='No saved replay is available for this result.';return;}
     status.textContent='Ghost: Original physics. Your setup stays unchanged.';
-    button('Watch replay',()=>lab.playPublicSelection(trackId,[row],'watch'));
-    button('Race this ghost',()=>lab.playPublicSelection(trackId,[row],'race'));
+    button('Watch replay',()=>lab.playPublicSelection(trackId,[row],'watch',capturedAt,current));
+    button('Race this ghost',()=>lab.playPublicSelection(trackId,[row],'race',capturedAt,current));
   };
   let outside=false;
   const isOutside=e=>{const r=dialog.getBoundingClientRect();return e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom;};

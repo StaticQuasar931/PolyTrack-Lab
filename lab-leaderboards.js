@@ -117,7 +117,7 @@
     const experiments=make('section','lab-experiments-panel');experiments.setAttribute('aria-label','Personal bests across physics setups');panel.before(experiments);
     board.classList.add('lab-experiment-board');
     const container = board.querySelector(':scope > .container');
-    if (container) { container.id = identity + '-local'; container.setAttribute('role', 'tabpanel'); container.setAttribute('aria-labelledby', local.id); }
+    experiments.id=identity+'-local';experiments.setAttribute('role','tabpanel');experiments.setAttribute('aria-labelledby',local.id);
     const selectedPublic=new Map();
     let thumbnailObserver=null;
     const stopPreviews=()=>{thumbnailObserver?.disconnect();thumbnailObserver=null;};
@@ -144,27 +144,60 @@
       localSummary.hidden = snapshot;
       for (const [button, selected] of [[local, !snapshot], [reference, snapshot]]) { button.setAttribute('aria-selected', String(selected)); button.tabIndex = selected ? 0 : -1; }
       heading.textContent = snapshot ? boardName(state.trackId) : 'Lab experiments';
-      subheading.textContent = snapshot ? 'Saved reference · Original physics' : 'PB per setup · This device';
+      subheading.textContent = snapshot ? 'Saved reference · Original physics' : 'This device · PBs use matching settings';
       updateOpponentSummary();
       if (snapshot) render();
       else {refreshComparison();renderExperiments();}
     }
-    let recentRuns=false;
-    function renderExperiments(){
+    let runView='best',runGroup='all';
+    function renderExperiments(restore){
       stopPreviews();
-      experiments.replaceChildren();if(!state.trackId){experiments.append(make('p','lab-board-note','Loading saved runs…'));return;}const tools=make('div','lab-experiment-tools'),mode=make('select');mode.setAttribute('aria-label','Local run view');
-      for(const [value,label] of [['best','PB per setup'],['recent','Recent runs']]){const option=make('option','',label);option.value=value;mode.append(option);}mode.value=recentRuns?'recent':'best';mode.addEventListener('change',()=>{recentRuns=mode.value==='recent';renderExperiments();});tools.append(mode);experiments.append(tools);
-      const rows=recentRuns?(lab.getRunHistory?.({trackId:state.trackId,limit:200})||[]).map(r=>({...r,isCurrentSetup:r.physicsKey===lab.getPhysicsKey()})):lab.getTrackExperiments?.(state.trackId)||[];
-      if(!rows.length){experiments.append(make('p','lab-board-empty','Finish a run to save your first experiment. Each physics setup keeps its own personal best.'));return;}
-      const list=make('ol','lab-public-list');list.setAttribute('aria-label','Local setup personal bests');
+      experiments.replaceChildren();
+      if(!state.trackId){experiments.append(make('p','lab-board-note','Loading saved runs…'));return;}
+      const tools=make('div','lab-experiment-tools');
+      function picker(name,options,current,change){
+        const select=make('select');
+        select.setAttribute('aria-label',name);
+        for(const [value,label] of options){
+          const option=make('option','',label);option.value=value;select.append(option);
+        }
+        select.value=current;
+        select.addEventListener('change',()=>{change(select.value);renderExperiments(name);});
+        tools.append(select);
+        return select;
+      }
+      picker('Local run view',[['best','PB per setup'],['recent','Latest runs'],['fast','Fastest runs']],runView,value=>runView=value);
+      picker('Filter local runs',[['all','All setups'],['current','Current setup'],['Original Physics','Original Physics'],['Custom Physics','Custom Physics'],['TAS Practice','TAS Practice'],['Course rules','Course rules']],runGroup,value=>runGroup=value);
+      experiments.append(tools);
+      if(restore)[...tools.children].find(control=>control.getAttribute('aria-label')===restore)?.focus();
+      const bests=lab.getTrackExperiments(state.trackId);
+      const pb=new Map(bests.map(record=>[record.physicsKey,record]));
+      const current=lab.getPhysicsKey();
+      const source=runView==='best'?bests:lab.getRunHistory({trackId:state.trackId,limit:200});
+      const rows=source.filter(record=>runGroup==='all'||(runGroup==='current'?record.physicsKey===current:lab.describeRun(record).kind===runGroup));
+      if(runView==='fast')rows.sort((a,b)=>a.timeMs-b.timeMs);
+      if(!rows.length){experiments.append(make('p','lab-board-empty',runGroup==='all'?'Finish a run to save your first experiment. Each setup keeps its own best.':'No times for this filter. Try All setups.'));return;}
+      const list=make('ol','lab-public-list');
+      list.setAttribute('aria-label','Local times by setup. Select a time to try it again.');
       const addPreview=previewList(list);
-      rows.forEach((record,index)=>{const li=make('li'),row=make('button','lab-public-row lab-experiment-row');row.type='button';
-        const label=make('span','lab-experiment-label');label.append(make('strong','',`${record.nickname || 'Anonymous'} (you)`),make('span','',`${record.setupLabel||record.presetName}${record.saveNumber?' · Save #'+record.saveNumber:''}`));
-        if(recentRuns)label.append(make('small','lab-run-age',new Date(record.date).toLocaleTimeString(undefined,{hour:'2-digit',minute:'2-digit',second:'2-digit'})));
-        row.append(make('span','lab-public-rank',recentRuns?'↻':'#'+(index+1)));addPreview(row,()=>({style:lab.getLocalCarStyle?.(record),values:record.physicsValues}));row.append(label,make('span','lab-public-time',time(record.timeMs)));
+      for(const record of rows){
+        const li=make('li'),row=make('button','lab-public-row lab-experiment-row');row.type='button';
+        const label=make('span','lab-experiment-label');
+        const mode=lab.describeRun(record).label,when=new Date(record.date);
+        const detail=[record.physicsKey===current?'Current':null,Number.isFinite(when.valueOf())&&runView!=='best'?when.toLocaleString(undefined,{dateStyle:'short',timeStyle:'short'}):null,record.replayAvailable?'Replay':null];
+        label.append(make('strong','',(record.nickname||'Anonymous')+' (you)'),make('span','',mode));
+        if(detail.some(Boolean))label.append(make('small','lab-run-age',detail.filter(Boolean).join(' · ')));
+        const value=make('span','lab-public-time',time(record.timeMs));
+        const delta=lab.runDelta(record,pb.get(record.physicsKey));
+        if(delta)value.append(make('small','lab-setup-delta',delta));
+        addPreview(row,()=>({style:lab.getLocalCarStyle?.(record),values:record.physicsValues}));
+        row.append(label,value);
         row.title=lab.describeSettings?.(record.physicsValues)||'Open settings for this run';
-        row.addEventListener('click',()=>lab.showRunDetails(record));row.addEventListener('contextmenu',e=>{e.preventDefault();lab.showRunDetails(record);});li.append(row);list.append(li);
-      });experiments.append(list);
+        row.addEventListener('click',()=>lab.showRunDetails(record));
+        row.addEventListener('contextmenu',event=>{event.preventDefault();lab.showRunDetails(record);});
+        li.append(row);list.append(li);
+      }
+      experiments.append(list);
     }
     function refreshComparison() {
       if (!state.snapshot) { localSummary.textContent = 'Local places apply to this device. Checking the saved Kodub reference…'; return null; }
@@ -297,7 +330,7 @@
       state.selectionTools = tools;
       const list = make('ol', 'lab-public-list'); list.tabIndex = 0; list.setAttribute('aria-label', 'Saved public results, scroll to view all ' + snapshot.entries.length);
       const addPreview=previewList(list);
-      const capturePromise=Promise.resolve(lab.getPublicReplayCapture?.(captureId)).then(capture=>{
+      const capturePromise=Promise.resolve(lab.getPublicReplayCapture?.(captureId,snapshot.capturedAt)).then(capture=>{
         if(capture?.capturedAt!==snapshot.capturedAt)throw Error('Replay capture date differs from the board.');
         return capture;
       });
@@ -333,7 +366,9 @@
       button?.addEventListener('click',async event=>{
         if(state.active!=='snapshot'||!selectedPublic.size)return;
         event.preventDefault();event.stopImmediatePropagation();if(nativeLaunching)return;nativeLaunching=true;button.disabled=true;let failed=false;
-        try{await lab.playPublicSelection(state.trackId,[...selectedPublic.values()],mode,state.snapshot.capturedAt);}catch(error){failed=true;announcement.textContent=error.message;const note=board.closest('.track-info-ui')?.querySelector('.opponents-container');if(note?.isConnected)note.textContent=error.message;}
+        const picked=[...selectedPublic.values()], token=state.token;
+        const current=()=>board.isConnected&&state.active==='snapshot'&&state.token===token&&selectedPublic.size===picked.length&&picked.every(entry=>selectedPublic.get(entry.rank)===entry);
+        try{await lab.playPublicSelection(state.trackId,picked,mode,state.snapshot.capturedAt,current);}catch(error){if(!current())return;failed=true;announcement.textContent=error.message;const note=board.closest('.track-info-ui')?.querySelector('.opponents-container');if(note?.isConnected)note.textContent=error.message;}
         finally{nativeLaunching=false;button.disabled=false;if(!failed)updateOpponentSummary();}
       },true);
     }

@@ -280,7 +280,7 @@
     }
     const bindings=make('div','ptlab-binding-mount');
     const sectionLinks=make('nav','ptlab-section-links');sectionLinks.setAttribute('aria-label','Physics Lab sections');
-    for(const [label,target] of [['Driving styles',presetSection],['Advanced tuning',advanced],['Vehicle studio',vehicle],['Controls',bindings],['Saved setups',saved]])sectionLinks.append(btn('ptlab-section-link',label,()=>{if(target.tagName==='DETAILS')target.open=true;requestAnimationFrame(()=>{target.scrollIntoView({block:'start',behavior:window.matchMedia?.('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});const heading=target.querySelector('summary,h2,h3');if(heading){if(heading.tagName!=='SUMMARY')heading.tabIndex=-1;heading.focus({preventScroll:true});}});}));
+    for(const [label,target] of [['Driving styles',presetSection],['Advanced tuning',advanced],['Vehicle studio',vehicle],['Controls',bindings],['Saved setups',saved]])sectionLinks.append(btn('ptlab-section-link',label,()=>{if(target.tagName==='DETAILS')target.open=true;target.scrollIntoView({block:'start',behavior:window.matchMedia?.('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});const heading=target.querySelector('summary,h2,h3');if(heading){if(heading.tagName!=='SUMMARY')heading.tabIndex=-1;heading.focus({preventScroll:true});}}));
     const soundtrack = btn('ptlab-section-link ptlab-music-link','Open music player',()=>lab().openMusicPlayer?.());
     soundtrack.title = 'Songs, queue and playback settings';
     sectionLinks.append(soundtrack);
@@ -334,7 +334,7 @@
       const changes = fields().filter(f => draft[f.key] !== current[f.key]).length;
       const stock = fields().every(f => current[f.key] === original[f.key]);
       const identity=lab().getSetupIdentity?.(current),save=lab().getSetupHistory?.()[0];
-      activeBadge.textContent = `Active · ${identity?.label||'Original'}${save?.saveNumber?' · Save #'+save.saveNumber:''}${lab().getPracticeState?.().enabled?' · TAS practice':''}${lab().getWheelState?.().enabled?' · Wheel '+(lab().getWheelState().mode==='modified'?'Modified':'Original'):''}`; activeBadge.classList.toggle('ptlab-custom-active',!stock);
+      activeBadge.textContent = `Active · ${stock?'Original Physics':'Custom Physics · '+identity?.name}${!stock&&save?.saveNumber?' · Save #'+save.saveNumber:''}${lab().getPracticeState?.().enabled?' · TAS practice':''}${lab().getWheelState?.().enabled?' · Wheel '+(lab().getWheelState().mode==='modified'?'Modified':'Original'):''}`; activeBadge.classList.toggle('ptlab-custom-active',!stock);
       changeSummary.textContent = changes ? `${changes} pending ${changes === 1 ? 'change' : 'changes'}` : 'Draft matches active physics';
       changeSummary.classList.toggle('ptlab-has-changes',changes > 0);
       apply.disabled = applying || !changes || !fields().length; discard.disabled = applying || !changes;

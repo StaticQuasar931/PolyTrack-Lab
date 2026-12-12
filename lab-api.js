@@ -372,14 +372,15 @@
     savedExtraTracks.add(parsed.trackData.getId());
     return parsed;
   };
-  lab.saveTrainingTrack = async entry => {
+  lab.saveTrainingTrack = async (entry, isCurrent=()=>true) => {
     if(!runtime)throw Error('The game is still starting. Please try again.');
     if(!['lab-tracks/runway.track','lab-tracks/rolling-hills-racer.track'].includes(entry?.trackPath)||!/^[a-f0-9]{64}$/.test(entry.trackId||''))throw Error('Unknown training course');
     const response=await fetch(entry.trackPath);
     if(!response.ok)throw Error('The training course could not load');
     const parsed=runtime.parseTrack((await response.text()).trim());
     if(!parsed||parsed.trackData.getId()!==entry.trackId)throw Error('Training course identity check failed');
-    if(runtime.saveTrack?.(parsed.trackMetadata,parsed.trackData)===false)throw Error('The training course could not be saved');
+    if(!isCurrent())return;
+    if(!lab.isExtraTrackSaved(entry)&&runtime.saveTrack?.(parsed.trackMetadata,parsed.trackData)===false)throw Error('The training course could not be saved');
     lab.rememberTrackName(entry.trackId,parsed.trackMetadata.name);
     return parsed;
   };

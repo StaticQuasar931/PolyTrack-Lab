@@ -64,6 +64,7 @@
     const spectating=race&&(!!ui.querySelector(':scope > .game-ui img[src$="graph.svg"]')||[...ui.querySelectorAll(':scope > .game-ui button')].some(button=>button.textContent.trim()==='Graphs'));
     const scene=home?'home':menu?'browse':spectating?'replay':race?'game':'other';
     const previousScene=document.body.dataset.labScene;
+    if(scene!=='game'&&scene!=='replay'||scene!==previousScene&&(previousScene==='game'||previousScene==='replay'))replayError.hidden=true;
     if(document.body.dataset.labScene!==scene)document.body.dataset.labScene=scene;
     if(previousScene==='game'&&scene!=='game'){heldMovement.clear();const tools=document.querySelector('.lab-tools-menu');if(tools)tools.open=false;lab.setPracticePanelOpen?.(!!document.querySelector('.ptlab-dialog[open],.lab-wheel-dialog[open]'));}
     if(scene==='game'){trackStarting=false;if(previousScene!=='game'&&heldMovement.size)requestAnimationFrame(()=>{for(const [code,key] of heldMovement)document.dispatchEvent(new KeyboardEvent('keydown',{code,key,bubbles:true}));});}
@@ -71,7 +72,7 @@
       watermark.setAttribute('aria-label','More unblocked games by Static');
     }
     for(const image of ui.querySelectorAll('img[src$="logo.svg"]'))image.alt='PolyTrack Lab';
-    for(const best of ui.querySelectorAll('.track-info-ui .personal-best')){const row=best.children[1];if(row&&!row.classList.contains('lab-pb-setup-row')){row.classList.add('lab-pb-setup-row');const icon=document.createElement('img');icon.src='images/lab.svg';icon.alt='';const name=document.createElement('span');name.className='lab-pb-setup';name.textContent=lab.fields.some(field=>lab.getSettings()[field.key]!==field.default)?lab.getSetupIdentity().label:'Original Physics';name.title='Current physics setup';row.replaceChildren(icon,name);}}
+    for(const best of ui.querySelectorAll('.track-info-ui .personal-best')){const row=best.children[1];if(row&&!row.classList.contains('lab-pb-setup-row')){row.classList.add('lab-pb-setup-row');const icon=document.createElement('img');icon.src='images/lab.svg';icon.alt='';const name=document.createElement('span');name.className='lab-pb-setup';name.textContent=lab.describeRun(lab.getCurrentSetupDescriptor()).label;name.title='Current physics setup';row.replaceChildren(icon,name);}}
     if(lab.replayEnabled?.()===false)for(const button of ui.querySelectorAll('button'))if(/^(Watch|Watch replay)$/.test(button.textContent.trim())){
       if(button.dataset.labPublicSelection==='true')continue;if(!button.disabled)button.disabled=true;
       button.title='Extra controls save time and setup. Their input format does not support replay playback.';
@@ -83,7 +84,14 @@
     const hint=document.getElementById('lab-mechanics-hint');
     if(hint){const config=lab.getSettings();const keys=[];if(!race)runLabel='';if(race&&!runLabel){const custom=lab.fields.some(field=>config[field.key]!==field.default),identity=lab.getSetupIdentity(config);runLabel=(lab.getPracticeState?.().enabled?"TAS Practice":custom?"Custom Physics":"Original Physics")+(custom?" · "+identity.name:"")+(lab.getActiveCourse?.()?" · Course rules":"")+(lab.getWheelState?.().enabled?' · Wheel '+(lab.getWheelState().mode==='modified'?'Modified':'Original'):'');}for(const [action,label] of [['boost','Boost'],['handbrake','Slide'],['jump','Jump']])if(config[action]>0)keys.push((lab.isMechanicBindingEnabled?.(action)===false?'Choose a free key':lab.getBindingLabel(action))+' '+label);if(config.airJumps>0)keys.push(config.airJumps+" air jump"+(config.airJumps===1?"":"s"));text(hint,spectating?'Watching replay · Your physics setup is kept.':[runLabel,...keys].filter(Boolean).join(' · '));hint.hidden=true;const toggle=document.querySelector('.lab-tools-menu > summary');if(toggle){const label=race?(spectating?'Replay':runLabel):'Lab Tools';text(toggle,label+' ▾');toggle.setAttribute('aria-label','Lab Tools'+(race?' · '+label:''));toggle.title=hint.textContent;}}
   }
-  function ensureRolling(menu){const wrapper=menu.querySelector('.track-selection-ui .tracks-container.no-group-containers > .wrapper');if(!wrapper)return;const entry={trackId:'fb769ac2ea77e8f19a21a9dd3071742f2342bd49c41e4748d7e8c7903d4f0778',trackPath:'lab-tracks/rolling-hills-racer.track'};if(lab.isExtraTrackSaved(entry)){wrapper.querySelector('.lab-rolling-entry')?.remove();return;}if(wrapper.querySelector('.lab-rolling-entry'))return;const card=document.createElement('div');card.className='track lab-rolling-entry';const button=document.createElement('button');button.className='button';button.type='button';const title=document.createElement('div');title.className='track-title';const name=document.createElement('p');name.textContent='Rolling Hills Racer';title.append(name);const image=document.createElement('img');image.className='thumbnail';image.src='lab-tracks/rolling-hills-racer.png';image.alt='';const note=document.createElement('div');note.className='record';note.textContent='Histioth x StaticQuasar931';button.append(title,image,note);card.append(button);wrapper.append(card);button.addEventListener('click',async()=>{button.disabled=true;try{const parsed=await lab.saveTrainingTrack(entry);await new Promise(requestAnimationFrame);const native=[...wrapper.querySelectorAll('.track:not(.lab-rolling-entry) .track-title p')].find(node=>node.textContent==='Rolling Hills Racer');if(native)native.closest('button').click();else lab.playTrackCode((await fetch(entry.trackPath).then(r=>r.text())).trim(),entry.trackId);}catch(error){note.textContent=error.message;button.disabled=false;}});}
+  async function trainingPreview(entry,button,thumbnail){
+    const selector=button.closest('.track-selection-ui');
+    const current=()=>selector?.isConnected&&!selector.classList.contains('hidden')&&!ui.querySelector('.track-info-ui');
+    const parsed=await lab.saveTrainingTrack(entry,current);
+    if(parsed&&current())selector.labPreviewTrack(parsed.trackMetadata,parsed.trackData.environment,async()=>parsed.trackData,'custom',entry.trackId,thumbnail);
+    else button.disabled=false;
+  }
+  function ensureRolling(menu){const wrapper=menu.querySelector('.track-selection-ui .tracks-container.no-group-containers > .wrapper');if(!wrapper)return;const entry={trackId:'fb769ac2ea77e8f19a21a9dd3071742f2342bd49c41e4748d7e8c7903d4f0778',trackPath:'lab-tracks/rolling-hills-racer.track'};if(lab.isExtraTrackSaved(entry)){wrapper.querySelector('.lab-rolling-entry')?.remove();return;}if(wrapper.querySelector('.lab-rolling-entry'))return;const card=document.createElement('div');card.className='track lab-rolling-entry';const button=document.createElement('button');button.className='button';button.type='button';const title=document.createElement('div');title.className='track-title';const name=document.createElement('p');name.textContent='Rolling Hills Racer';title.append(name);const image=document.createElement('img');image.className='thumbnail';image.src='lab-tracks/rolling-hills-racer.png';image.alt='';const note=document.createElement('div');note.className='record';note.textContent='Histioth x StaticQuasar931';button.append(title,image,note);card.append(button);wrapper.append(card);button.addEventListener('click',async()=>{button.disabled=true;try{await trainingPreview(entry,button,image.src);}catch(error){note.textContent=error.message;button.disabled=false;}});}
   function ensureRunway(menu){
     const wrapper=menu.querySelector('.track-selection-ui .tracks-container.no-group-containers > .wrapper');if(!wrapper)return;
     const id='dfcdc5ee1d27ece87ee65a36075439b3a7148d06b67fbcf6c352897e98d884b7';
@@ -98,11 +106,7 @@
     button.addEventListener('click',async()=>{
       button.disabled=true;note.textContent='Preparing the runway…';
       try{
-        const meta=await(await fetch('lab-tracks/runway.json')).json();const parsed=await lab.saveTrainingTrack(meta);
-        await new Promise(requestAnimationFrame);
-        const target=[...document.querySelectorAll('.track-selection-ui .tracks-container.no-group-containers .track-title p')].find(p=>p.textContent.trim()===parsed.trackMetadata.name&&!p.closest('.lab-runway-entry'));
-        if(!target)throw Error('The course was saved. Reopen Custom tracks to play.');
-        target.closest('button').click();
+        await trainingPreview({trackId:id,trackPath:'lab-tracks/runway.track'},button,image.src);
       }catch(error){note.textContent=error.message||'Could not open the runway.';button.disabled=false;}
     });
   }
