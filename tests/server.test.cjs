@@ -9,6 +9,16 @@ const server=createServer();
     assert.equal(response.status,200,file);
     assert.match(response.headers.get('content-type'),/javascript/,file+' must load as a browser module');
   }
+  const song=base+'/audio/lab-music/live-action.mp3';
+  const meta=await fetch(song,{method:'HEAD'});
+  const length=Number(meta.headers.get('content-length'));assert(length>20000);
+  for(const range of ['0-15','-16',(length-16)+'-']){
+    const r=await fetch(song,{headers:{Range:'bytes='+range}});
+    assert.equal(r.status,206);
+    assert.equal((await r.arrayBuffer()).byteLength,16);
+    assert.equal(r.headers.get('content-range'),'bytes '+(range==='0-15'?'0-15':(length-16)+'-'+(length-1))+'/'+length);
+  }
+  assert.equal((await fetch(song,{headers:{Range:'bytes='+length+'-'}})).status,416);
   const page=await fetch(base+'/');assert.match(await page.text(),/lab-tracks\.js/);
   const model=await fetch(base+'/polytrack_physics.wasm');const etag=model.headers.get('etag');assert.ok(etag);await model.arrayBuffer();
   const cached=await fetch(base+'/polytrack_physics.wasm',{headers:{'If-None-Match':etag}});assert.equal(cached.status,304);assert.equal((await cached.arrayBuffer()).byteLength,0);

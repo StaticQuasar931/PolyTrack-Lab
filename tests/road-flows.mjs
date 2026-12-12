@@ -18,7 +18,7 @@ try {
     viewport: { width: 390, height: 790 }, isMobile: true, hasTouch: true,
     deviceScaleFactor: 1, reducedMotion: 'reduce', locale: 'en-US'
   });
-  page.setDefaultTimeout(60000);
+  page.setDefaultTimeout(25000);
   page.on('pageerror', error => errors.push(error.message));
   await page.route('https://**/*', route => route.abort());
   // Observe the detached HTMLAudioElement at its real connection to the mixer.
@@ -42,17 +42,18 @@ try {
       kmh: Number(document.querySelector('.speedometer-ui .container > span')?.textContent),
       live: document.querySelector('.lab-music-mini-title')?.dataset.live,
       track: song?.currentSrc.split('/').pop(), playing: !!song && !song.paused && song.readyState >= 2,
-      seconds: song?.currentTime, rate: song?.playbackRate, pitch: song?.preservesPitch,
+      duration:song?.duration, seconds: song?.currentTime, rate: song?.playbackRate, pitch: song?.preservesPitch,
       gain: volume?.gain.value, context: volume?.context.state, mediaError: song?.error?.code
     });
   });
   const wait = async (label, check) => {
     stage = label;
-    await page.waitForFunction(check, null, { polling: 80, timeout: 90000 });
+    await page.waitForFunction(check, null, { polling: 80, timeout: 40000 });
     console.log(label, await page.evaluate(() => window.roadProbe()));
   };
   const saved = () => page.evaluate(() => JSON.parse(localStorage.getItem('polytrack-lab:music-beta:v1')));
   const tap = async target => {
+    stage=String(target);
     await target.evaluate(node => node.scrollIntoView({ block: 'center', behavior: 'instant' }));
     await target.tap();
   };

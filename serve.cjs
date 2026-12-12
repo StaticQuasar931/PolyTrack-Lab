@@ -16,9 +16,30 @@ const createServer = () => http.createServer((req,res) => {
     const etag='"'+stat.size.toString(16)+'-'+Math.trunc(stat.mtimeMs).toString(16)+'"';
     const headers={'Content-Type':types[path.extname(file)]||'application/octet-stream','Cache-Control':'no-cache','ETag':etag,'X-Content-Type-Options':'nosniff'};
     if(req.headers['if-none-match']===etag){res.writeHead(304,headers);return res.end();}
-    res.writeHead(200,headers);
+    // Chrome needs a finite length and byte ranges for seeking in local MP3s.
+    headers['Content-Length']=stat.size;
+    let range;
+    if (path.extname(file)==='.mp3') {
+      headers['Accept-Ranges']='bytes';
+      const parts=/^bytes=(\d*)-(\d*)$/.exec(req.headers.range||'');
+      if (parts && (parts[1] || parts[2]) && req.method==='GET' &&
+          (!req.headers['if-range'] || req.headers['if-range']===etag)) {
+        const start=parts[1]?Number(parts[1]):Math.max(0,stat.size-Number(parts[2]));
+        const end=parts[1]&&parts[2]?Math.min(Number(parts[2]),stat.size-1):stat.size-1;
+        if (start>end || !Number.isSafeInteger(start) || !Number.isSafeInteger(end)) {
+          res.writeHead(416,{'Content-Range':'bytes */'+stat.size});
+          return res.end();
+        }
+        headers['Content-Range']='bytes '+start+'-'+end+'/'+stat.size;
+        headers['Content-Length']=end-start+1;
+        range={start,end};
+      }
+    }
+    res.writeHead(range?206:200,headers);
     if (req.method === 'HEAD') return res.end();
-    fs.createReadStream(file).pipe(res);
+    const stream=fs.createReadStream(file,range);
+    res.on('close',()=>stream.destroy());
+    stream.on('error',()=>res.destroy()).pipe(res);
   });
 });
 module.exports = {createServer};
