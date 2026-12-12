@@ -9,9 +9,14 @@ concurrency:
   cancel-in-progress: false
 jobs:
   drive:
-    if: "!contains(github.event.head_commit.message, '[inventory]')"
     runs-on: ubuntu-24.04
     timeout-minutes: 12
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chrome, firefox]
+    env:
+      LAB_ENGINE: ${{ matrix.browser }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -20,55 +25,21 @@ jobs:
         with:
           node-version: 24
       - name: Verify source
+        if: matrix.browser == 'chrome'
         run: npm test
       - name: Browser dependencies
         if: '!cancelled()'
         run: |
           command -v npx
           npm install --no-save --ignore-scripts --package-lock=false playwright@1.56.1
-          npx playwright install --with-deps firefox
+          if [ "$LAB_ENGINE" = firefox ]; then npx playwright install firefox; fi
       - name: Native drive
         if: '!cancelled()'
         run: xvfb-run -a node tests/road-test.mjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: road-test
+          name: road-test-${{ matrix.browser }}
           path: road-results/
           retention-days: 5
           if-no-files-found: ignore
-  capture-missing:
-    if: contains(github.event.head_commit.message, '[inventory]')
-    runs-on: ubuntu-24.04
-    timeout-minutes: 5
-    permissions:
-      contents: write
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 24
-      - name: Check only uncaptured IDs, retain every dated board
-        run: |
-          node --input-type=module <<'NODE'
-          import {collectTracks} from './scripts/sync-leaderboards.mjs';
-          import fs from 'node:fs';
-          const inventory=await collectTracks('.');
-          const audit=JSON.parse(fs.readFileSync('snapshots/refresh-audit.json'));
-          const prior=new Map(audit.tracks.map(r=>[r.trackId,r.status]));
-          const pending=inventory.filter(row=>!['refreshed','empty'].includes(prior.get(row.trackId)));
-          console.log(inventory.length,'IDs. Missing:',pending.map(r=>r.trackId));
-          if(pending.length!==1||pending[0].trackId!==JSON.parse(fs.readFileSync('weekly/current.json')).current.trackId)throw Error('Review changed coverage before requesting');
-          NODE
-          node tests/public-replays.test.mjs
-          node scripts/refresh-all-public.mjs --continue
-          node scripts/validate-public-refresh.mjs --finalize
-          node tests/public-replay-assets.test.mjs
-          npm run docs:build
-          npm run docs:check
-          git add snapshots reference llms.txt
-          git diff --cached --stat
-          git config user.name 'github-actions[bot]'
-          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git commit -m 'Capture missing weekly public board and verify existing snapshot identities'
-          git push origin HEAD:refs/heads/astra/lab-road-test

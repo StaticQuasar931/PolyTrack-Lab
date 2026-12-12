@@ -10,6 +10,21 @@ async function drive(engine, url, label) {
  const browser=await engine.launch(isChrome?{channel:'chrome',headless:false,args:['--enable-unsafe-swiftshader','--use-angle=swiftshader','--no-sandbox']}:{headless:false,firefoxUserPrefs:{'webgl.force-enabled':true,'webgl.disabled':false}});
  try {
  const page=await browser.newPage({viewport:{width:1366,height:768}});
+ await page.addInitScript(()=>{
+   // Observe the actual output gain and time without replacing playback or speed.
+   const native=AudioContext.prototype.createMediaElementSource;
+   AudioContext.prototype.createMediaElementSource=function(el){
+     const node=native.call(this,el);
+     const connect=node.connect.bind(node);
+     node.connect=function(target,...args){
+       if(target.gain)window.roadAudio=()=>({time:el.currentTime,level:target.gain.value,rate:el.playbackRate,pitch:el.preservesPitch,playing:!el.paused,context:node.context.state});
+       return connect(target,...args);
+     };return node;
+   };
+   const timing=[];let last=performance.now();
+   const tick=now=>{timing.push(now-last);if(timing.length>240)timing.shift();last=now;requestAnimationFrame(tick)};requestAnimationFrame(tick);
+   window.roadFrames=()=>{const a=timing.slice().sort((a,b)=>a-b);return [a[Math.floor(a.length/2)],a[Math.floor(a.length*.95)]]};
+ });
  page.setDefaultTimeout(30000);
  const failures=[],writes=[],sockets=[];
  page.on('pageerror',e=>{console.log('page error',String(e).slice(0,200));failures.push(e.message)});
@@ -39,15 +54,41 @@ async function drive(engine, url, label) {
  const check=async()=>assert.deepEqual(await page.evaluate(()=>window.PolyTrackLab.getSettings()),chosen);
  await check();
  assert.equal(chosen.acceleration,2.35);
+ const music=async()=>{await page.evaluate(()=>window.PolyTrackLab.openMusicPlayer());await page.locator('.lab-music-dialog[open]').waitFor()};
+ const closeMusic=()=>button('Close music player').click();
+ const mp=page.locator('.lab-music-dialog');
+ const sound=()=>page.evaluate(()=>window.roadAudio());
+ const tracks=()=>page.evaluate(()=>performance.getEntriesByType('resource').filter(e=>e.name.includes('/audio/lab-music/')).length);
+ assert.equal(await tracks(),0);
+ const menuAt=Date.now();await music();
+ console.log(label,'music open ms',Date.now()-menuAt);
+ const songAt=Date.now();
+ await mp.locator('[data-music-action="play-live-action"]').click();
+ await page.waitForFunction(()=>window.roadAudio()?.time>.15&&window.roadAudio()?.level>0);
+ console.log(label,'song start ms',Date.now()-songAt,await sound());
+ await mp.getByRole('switch',{name:'Volume follows speed'}).click();
+ await mp.locator('.lab-music-tempo > summary').click();
+ await mp.getByRole('switch',{name:'Tempo follows speed'}).click();
+ await mp.locator('[aria-label="Maximum playback rate"]').press('End');
+ await mp.getByLabel('Speed for maximum tempo').selectOption('120');
+ await closeMusic();
+ const initial=await sound();
+
  const open=async name=>{await button('Play').click();await button('Official tracks').click();await page.getByRole('button',{name:new RegExp('^'+name+' ')}).click();await page.locator('.track-info-ui .side-panel > .button.play').waitFor();await check()};
  await open('Summer 1');
  const t=Date.now();
  await page.locator('.track-info-ui .side-panel > .button.play').click();
  await page.waitForFunction(()=>document.body.dataset.labScene==='game');
+ await page.waitForFunction(()=>window.roadAudio().level<.27);
+ const low=await sound();
  await page.keyboard.down('ArrowUp');
  await page.waitForFunction(()=>window.PolyTrackLab.getPracticeState().frame>550);
  const report=await page.evaluate(()=>({scene:document.body.dataset.labScene,frame:window.PolyTrackLab.getPracticeState().frame,hud:document.querySelector('#ui').innerText.slice(-270),bytes:performance.getEntriesByType('resource').reduce((s,e)=>s+e.transferSize,0)}));
  console.log(label,'input+550 ticks ms',Date.now()-t,report);
+ await page.waitForFunction(()=>window.roadAudio().rate>2.28&&window.roadAudio().level>.305);
+ const high=await sound();
+ console.log(label,'native speed audio',JSON.stringify({initial,low,high}), 'p50 p95',await page.evaluate(()=>window.roadFrames()));
+ assert(low.time>initial.time&&high.time>low.time&&high.rate<=3&&high.level<=.5&&high.playing);
  await page.keyboard.up('ArrowUp');
  await check();
  await page.screenshot({path:'road-results/'+label+'-drive.png'});
@@ -78,7 +119,10 @@ async function drive(engine, url, label) {
  await board();
  await row(0).click();await page.locator('.track-info-ui .side-panel > .button.watch').click();
  await page.waitForFunction(()=>document.body.dataset.labScene==='replay');
- await check();console.log(label,'PASS Watch');await exit();
+ await check();console.log(label,'PASS Watch');
+ await button('Back').click();await check();
+ if(await page.locator('.track-info-ui').isVisible())await button('Back').click();
+ await page.locator('.track-selection-ui').waitFor();
  for (const n of [10,11]){
   await board();await button('Add 10 ghosts').click();
   await page.waitForFunction(()=>document.querySelectorAll('.lab-public-row[aria-pressed=true]').length===10);
@@ -112,6 +156,7 @@ async function drive(engine, url, label) {
 }
 try{
  for(const [engine,url,label] of [[chromium,'https://staticquasar931.github.io/PolyTrack-Lab/','pages'],[chromium,'http://localhost:8087/','chrome'],[firefox,'http://localhost:8087/','firefox']]){
+ if(process.env.LAB_ENGINE && process.env.LAB_ENGINE!==label)continue;
  try{await drive(engine,url,label)}catch(e){console.error(String(e).slice(0,600));process.exitCode=1;}
  }
 }finally{server.close()}
