@@ -22,23 +22,22 @@
     }).finally(()=>{countRequest=null;});
     return countRequest;
   }
-  lab.openExtraTracks=async trigger=>{
-    feedback=null;
-    if(browser){browser.open(trigger);return;}
+  function mountCatalog(){
     if(pending)return pending;
     pending=(async()=>{
       void loadCounts();
       const [entries,module]=await Promise.all([lab.getExtraTracks(),import('./extra-tracks/catalog-ui.js'+revision)]);
       browser=module.mountExtraTracks({document,root:document.body,entries,
-        onPlay:async entry=>{
-          const parsed=await lab.saveExtraTrack(entry);
+        onPlay:async (entry,options)=>{
+          const parsed=await lab.saveExtraTrack(entry,options);
+          if(!options.isCurrent())return;
           await new Promise(requestAnimationFrame);
+          if(!options.isCurrent())return;
           const cards=[...document.querySelectorAll('.track-selection-ui .tracks-container.no-group-containers .track-title p')].filter(title=>title.textContent.trim()===parsed.trackMetadata.name.trim());
           if(cards.length===1)cards[0].closest('button').click();
-          else await lab.playExtraTrack(entry);
-          browser.close();
+          else await lab.playExtraTrack(entry,options);
         },
-        onSave:entry=>lab.saveExtraTrack(entry),
+        onSave:(entry,options)=>lab.saveExtraTrack(entry,options),
         getPersonalBests:lab.getCatalogBests,onRetryCounts:loadCounts,
         isLoaded:entry=>lab.isExtraTrackSaved(entry),
         getLocalRating:entry=>read()[entry.trackId]?.rating||0,
@@ -55,9 +54,15 @@
         }
       });
       if(countRows!==undefined)browser.setPublicResultCounts(countRows);
-      browser.open(trigger);
     })().finally(()=>{pending=null;});
     return pending;
+  }
+  lab.openExtraTracks=async trigger=>{
+    feedback=null;
+    if(!browser)await mountCatalog();
+    // A slow first import can finish after the player leaves Custom tracks.
+    if(trigger?.isConnected===false||trigger?.closest?.('[hidden],.hidden,[inert]')||trigger?.getClientRects?.().length===0)return;
+    browser.open(trigger);
   };
   for(const name of ['polytrack-lab-records-changed','polytrack-lab-physics-applied'])window.addEventListener(name,()=>browser?.refresh());
   window.addEventListener('storage',event=>{

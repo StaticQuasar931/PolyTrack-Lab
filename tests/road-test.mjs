@@ -258,6 +258,17 @@ async function profile(engine, slow){
  }finally{await browser.close()}
 }
 try{
+ if(process.env.LAB_ENGINE==='preset'){
+   const {presetDrive}=await import('./road-preset.mjs');
+   const browser=await chromium.launch({channel:'chrome',headless:false,args:['--enable-unsafe-swiftshader','--use-angle=swiftshader','--no-sandbox']});
+   try{
+     const page=await browser.newPage({viewport:{width:1100,height:700}});
+     page.setDefaultTimeout(60000);
+     const errors=[];page.on('pageerror',e=>{console.log(e.message);errors.push(e.message)});
+     try{await page.goto('http://localhost:8087/');await page.locator('.main-buttons-container .lab-home-button').waitFor();await presetDrive(page);assert.deepEqual(errors,[])}
+     catch(e){console.error(e,await page.evaluate(()=>document.body.innerText.slice(-1200)));throw e}
+   }finally{await browser.close()}
+ }
  if(process.env.LAB_ENGINE==='profile'){await profile(chromium,false);await profile(chromium,true)}
  for(const [engine,url,label] of [[chromium,'https://staticquasar931.github.io/PolyTrack-Lab/','pages'],[chromium,'http://localhost:8087/','chrome'],[firefox,'http://localhost:8087/','firefox']]){
  if(process.env.LAB_ENGINE && process.env.LAB_ENGINE!==label)continue;

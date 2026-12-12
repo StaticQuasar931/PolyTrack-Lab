@@ -128,9 +128,10 @@
       return (row,getStyle)=>{const image=make('img','lab-car-thumbnail');image.alt='';image.src='images/car_thumbnail_placeholder.png';image.width=50;image.height=50;image.draggable=false;pending.set(image,getStyle);row.append(image);if(thumbnailObserver)thumbnailObserver.observe(image);else requestAnimationFrame(()=>load(image));};
     }
     function updateOpponentSummary(){
-      const note=ui.querySelector('.track-info-ui .opponents-container');if(!note)return;
+      if(!board.isConnected)return;
+      const note=board.closest('.track-info-ui')?.querySelector('.opponents-container');if(!note)return;
       const nativeWatch=ui.querySelector('.track-info-ui .side-panel > .button.watch');
-      if(nativeWatch){nativeWatch.dataset.labPublicSelection=String(state.active==='snapshot'&&selectedPublic.size>0);nativeWatch.disabled=!(state.active==='snapshot'&&selectedPublic.size)&&!(lab.getPersonalBest?.(state.trackId)>0&&lab.replayEnabled?.()!==false);}
+      if(nativeWatch){nativeWatch.hidden=state.active==='snapshot'&&rankedTracks.has(state.trackId);nativeWatch.dataset.labPublicSelection=String(state.active==='snapshot'&&selectedPublic.size>0);nativeWatch.disabled=nativeWatch.hidden||!(state.active==='snapshot'&&selectedPublic.size)&&!(lab.getPersonalBest?.(state.trackId)>0&&lab.replayEnabled?.()!==false);}
       if(state.active==='snapshot'&&selectedPublic.size){note.classList.remove('no-opponents');note.textContent=`${selectedPublic.size} Original ghost${selectedPublic.size===1?'':'s'} · You: ${lab.getSetupIdentity().label}. Play to race; Watch to spectate.`;}
       else {note.classList.add('no-opponents');note.textContent=state.active==='snapshot'?(rankedTracks.has(state.trackId)?'Saved Ranked results are reference times. Play uses your current setup.':'Select ghosts on the left, then choose Play or Watch.'):'Click a saved time for its physics and replay actions.';}
     }
@@ -326,7 +327,7 @@
       button?.addEventListener('click',async event=>{
         if(state.active!=='snapshot'||!selectedPublic.size)return;
         event.preventDefault();event.stopImmediatePropagation();if(nativeLaunching)return;nativeLaunching=true;button.disabled=true;let failed=false;
-        try{await lab.playPublicSelection(state.trackId,[...selectedPublic.values()],mode);}catch(error){failed=true;announcement.textContent=error.message;const note=ui.querySelector('.track-info-ui .opponents-container');if(note)note.textContent=error.message;}
+        try{await lab.playPublicSelection(state.trackId,[...selectedPublic.values()],mode);}catch(error){failed=true;announcement.textContent=error.message;const note=board.closest('.track-info-ui')?.querySelector('.opponents-container');if(note?.isConnected)note.textContent=error.message;}
         finally{nativeLaunching=false;button.disabled=false;if(!failed)updateOpponentSummary();}
       },true);
     }
@@ -335,7 +336,7 @@
       selectedPublic.clear();state.trackId = id;
       reference.firstElementChild.textContent = boardName(id);
       if (state.active === 'snapshot') heading.textContent = boardName(id);
-      state.snapshot = null; state.error = null; const request = ++state.token; updateStatus();renderExperiments();
+      state.snapshot = null; state.error = null; updateOpponentSummary(); const request = ++state.token; updateStatus();renderExperiments();
       refreshComparison();
       if (state.active === 'snapshot') render();
       try {

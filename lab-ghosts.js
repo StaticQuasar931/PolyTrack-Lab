@@ -19,5 +19,7 @@
   try{return await prompt;}finally{prompt=null;}
  };
  lab.setGhostLaunch=info=>{launch={...info};};lab.getGhostLaunch=()=>launch?{...launch}:null;
- document.addEventListener('DOMContentLoaded',()=>{const hud=document.createElement('div');hud.className='lab-ghost-loaded';hud.setAttribute('role','status');document.body.append(hud);setInterval(()=>{const race=document.body.dataset.labScene==='game',cars=(lab.getRaceGhostTelemetry?.()||[]).filter(c=>Number.isSafeInteger(c.recordingId));hud.hidden=!race||!cars.length;if(hud.hidden)return;hud.textContent=(cars.length>10?'Ghost Party · ':'')+cars.length+' selected · '+cars.filter(c=>c.loaded).length+' loaded';},200);},{once:true});
+ document.addEventListener('DOMContentLoaded',()=>{const hud=document.createElement('div');hud.className='lab-ghost-loaded';hud.setAttribute('role','status');document.body.append(hud);setInterval(()=>{const race=document.body.dataset.labScene==='game',cars=(lab.getRaceGhostTelemetry?.()||[]).filter(c=>Number.isSafeInteger(c.recordingId));hud.hidden=!race||!cars.length;if(hud.hidden)return;const failed=cars.filter(c=>c.failed).length,ready=cars.filter(c=>c.loaded&&c.bufferedFrames>0).length;
+    const message=(cars.length>10?'Ghost Party · ':'')+cars.length+' selected · '+ready+' loaded'+(failed?' · '+failed+' unavailable · Retry the run':'');
+    if(hud.textContent!==message)hud.textContent=message;},200);},{once:true});
 })();

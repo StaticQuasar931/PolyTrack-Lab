@@ -296,6 +296,7 @@
       return original.apply(this, arguments);
     };
   };
+  lab.failReplayCars=(worker,ids)=>runtime?.failReplayCars?.(worker,ids);
   lab.getRaceGhostTelemetry=()=>runtime?.getRaceGhostTelemetry?.()||[];
   lab.attachRuntime = value => { runtime = value; window.dispatchEvent(new CustomEvent('polytrack-lab-runtime-ready')); };
   lab.ensureGhostsVisible=()=>runtime?.ensureGhostsVisible?.();
@@ -364,8 +365,9 @@
     lab.rememberTrackName(track.trackId, parsed.trackMetadata.name);
     return parsed;
   }
-  lab.saveExtraTrack = async entry => {
+  lab.saveExtraTrack = async (entry, {isCurrent} = {}) => {
     const parsed = await prepareExtraTrack(entry);
+    if (isCurrent && !isCurrent()) return;
     if (!runtime.saveTrack || runtime.saveTrack(parsed.trackMetadata, parsed.trackData) === false) throw Error('This track could not be saved locally');
     savedExtraTracks.add(parsed.trackData.getId());
     return parsed;
@@ -382,8 +384,9 @@
     return parsed;
   };
   lab.isExtraTrackSaved = entry => !!(runtime?.isCustomTrack?.(entry?.trackId) || savedExtraTracks.has(entry?.trackId));
-  lab.playExtraTrack = async entry => {
+  lab.playExtraTrack = async (entry, {isCurrent} = {}) => {
     const parsed = await prepareExtraTrack(entry);
+    if (isCurrent && !isCurrent()) return;
     if (runtime.saveTrack?.(parsed.trackMetadata, parsed.trackData) !== false) savedExtraTracks.add(parsed.trackData.getId());
     runtime.playTrack(parsed.trackMetadata, parsed.trackData);
   };

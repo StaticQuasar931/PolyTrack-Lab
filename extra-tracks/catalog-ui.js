@@ -592,13 +592,16 @@ export function mountExtraTracks({ document, root, entries = [], onPlay, onSave,
     } catch {
       if (!destroyed && opened && viewGeneration === operationGeneration) showStatus(kind === 'play' ? 'Could not open this track. Please try again.' : 'Could not save this track. Please try again.', true);
     } finally {
-      pendingAction = false;
-      syncSendControls();
+      if (operationGeneration === viewGeneration) {
+        pendingAction = false;
+        syncSendControls();
+      }
     }
   }
 
   function card(entry, best, loaded) {
     const article = make('article', 'sq-extra-card');
+    article.setAttribute('data-entry', text(entry.id));
     if (text(entry.tier).toLowerCase() === 'curated') article.className += ' sq-extra-card-featured';
     if (entry.featuredSubmission === true) article.className += ' sq-extra-card-submitted';
     if (entry.ranked === false) article.className += ' sq-extra-card-unranked';
@@ -964,7 +967,7 @@ export function mountExtraTracks({ document, root, entries = [], onPlay, onSave,
       moreMenu.append(resetReview);
     }
     if (trackDetails.children.length) moreMenu.append(trackDetails);
-    moreMenu.append(button('Report track', 'sq-extra-report-button', () => {
+    if (typeof onReport === 'function') moreMenu.append(button('Report track', 'sq-extra-report-button', () => {
       const trigger = expandedCardTrigger || more;
       clearCardMenu();
       moreMenu.hidden = true; trigger.setAttribute('aria-expanded', 'false');
@@ -1213,6 +1216,7 @@ export function mountExtraTracks({ document, root, entries = [], onPlay, onSave,
     for (const tag of state.tags) {
       const remove = button(`${tag.replaceAll('-', ' ')} x`, 'sq-extra-selected-tag', () => {
         state.tags = state.tags.filter(value => value !== tag); page = 1; render();
+        tagField.select.focus();
       });
       remove.setAttribute('aria-label', `Remove ${tag.replaceAll('-', ' ')} tag`);
       selectedTags.append(remove);
@@ -1362,6 +1366,10 @@ export function mountExtraTracks({ document, root, entries = [], onPlay, onSave,
       cleanerReveal.append(cat);
       cleanerImageCreated = true;
     }
+    const active = document.activeElement;
+    const heldCard = list.contains(active) ? active?.closest?.('.sq-extra-card') : null;
+    const heldIndex = heldCard ? [...list.children].indexOf(heldCard) : -1;
+    const heldAction = heldCard && ['.sq-extra-favorite', '.sq-extra-more', '.sq-extra-play'].find(selector => active.matches(selector));
     list.replaceChildren();
     const visible = records.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
     if (!visible.length && !showCleaner && !showStatic) {
@@ -1376,6 +1384,12 @@ export function mountExtraTracks({ document, root, entries = [], onPlay, onSave,
       list.append(empty);
     }
     for (const { entry, best, loaded } of visible) list.append(card(entry, best, loaded));
+    if (heldAction && !expandedCardMenu) {
+      const cards = [...list.children];
+      const replacement = cards.find(node => node.getAttribute('data-entry') === heldCard.getAttribute('data-entry'))
+        || cards[Math.min(heldIndex, cards.length - 1)];
+      (replacement?.querySelector(heldAction) || search).focus();
+    }
     if (expandedCardMenu) {
       const findTrigger = nodes => {
         for (const node of nodes) {
@@ -1392,7 +1406,7 @@ export function mountExtraTracks({ document, root, entries = [], onPlay, onSave,
         replacement.setAttribute('aria-expanded', 'true');
         replacement.setAttribute('aria-controls', expandedCardMenu.id);
         positionCardMenu();
-      }
+      } else clearCardMenu(true);
     }
     pagination.replaceChildren();
     const changePage = (offset, focusButton = false) => {
@@ -1451,6 +1465,8 @@ export function mountExtraTracks({ document, root, entries = [], onPlay, onSave,
     opened = false;
     stopFeaturedTimer();
     viewGeneration++;
+    pendingAction = false;
+    syncSendControls();
     clearCardMenu();
     overlay.hidden = true;
     closeSubmission(false);
@@ -1501,6 +1517,18 @@ export function mountExtraTracks({ document, root, entries = [], onPlay, onSave,
     search.focus();
   }
 
+  function tabStops(root) {
+    const selector = 'button:not([disabled]),input:not([disabled]),textarea:not([disabled]),select:not([disabled]),a[href],summary';
+    return [...root.querySelectorAll(selector)].filter(node => {
+      if (node.tabIndex < 0 || node.getClientRects?.().length === 0) return false;
+      for (let current = node; current; current = current.parentElement || current.parent) {
+        if (current.hidden || current.inert) return false;
+        if (current === root) return true;
+      }
+      return false;
+    });
+  }
+
   function onKeydown(event) {
     if (!opened) return;
     if (event.key === 'Escape') {
@@ -1514,16 +1542,16 @@ export function mountExtraTracks({ document, root, entries = [], onPlay, onSave,
       return;
     }
     if (event.key === 'Tab' && expandedCardMenu) {
-      const menuFocusables = [...expandedCardMenu.querySelectorAll('button:not([disabled]),input:not([disabled]),select:not([disabled]),a[href]')];
+      const menuFocusables = tabStops(expandedCardMenu);
       const first = menuFocusables[0], last = menuFocusables.at(-1);
       if (document.activeElement === expandedCardTrigger && !event.shiftKey && first) {
         event.preventDefault(); first.focus(); return;
       }
       if (document.activeElement === first && event.shiftKey) {
-        event.preventDefault(); expandedCardTrigger?.focus(); return;
+        event.preventDefault(); clearCardMenu(true); return;
       }
       if (document.activeElement === last && !event.shiftKey) {
-        const pageFocusables = [...dialog.querySelectorAll('button:not([disabled]),input:not([disabled]),select:not([disabled]),a[href]')];
+        const pageFocusables = tabStops(dialog);
         const triggerIndex = pageFocusables.indexOf(expandedCardTrigger);
         clearCardMenu();
         event.preventDefault();
@@ -1548,7 +1576,7 @@ export function mountExtraTracks({ document, root, entries = [], onPlay, onSave,
       event.preventDefault();
       return;
     }
-    if (!editing && !expandedCardMenu && !document.activeElement?.getAttribute?.('data-pick-tab')) {
+    if (!editing && !expandedCardMenu && !event.ctrlKey && !event.metaKey && !event.altKey && !document.activeElement?.getAttribute?.('data-pick-tab')) {
       const digit = /^Digit([0-9])$/.exec(event.code || '');
       if (!expandedCardMenu && event.shiftKey && digit) {
         const requested = digit[1] === '0' ? 10 : Number(digit[1]);
@@ -1563,13 +1591,7 @@ export function mountExtraTracks({ document, root, entries = [], onPlay, onSave,
     }
     if (event.key !== 'Tab') return;
     const focusRoot = !reportModal.hidden ? reportModal : !submissionModal.hidden ? submissionModal : dialog;
-    const focusable = [...focusRoot.querySelectorAll('button:not([disabled]),input:not([disabled]),textarea:not([disabled]),select:not([disabled]),a[href],summary')].filter(node => {
-      for (let current = node; current; current = current.parentElement || current.parent) {
-        if (current.hidden) return false;
-        if (current === focusRoot) return true;
-      }
-      return false;
-    });
+    const focusable = tabStops(focusRoot);
     if (!focusable.length) return;
     const first = focusable[0];
     const last = focusable[focusable.length - 1];
