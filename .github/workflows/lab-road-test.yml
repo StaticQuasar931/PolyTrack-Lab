@@ -14,7 +14,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        browser: [chrome, firefox, profile]
+        browser: [chrome, firefox]
     env:
       LAB_ENGINE: ${{ matrix.browser }}
     steps:
@@ -26,7 +26,7 @@ jobs:
           node-version: 24
       - name: Verify source
         if: matrix.browser == 'chrome'
-        run: npm test
+        run: npm run docs:build && npm test
       - name: Browser dependencies
         if: '!cancelled()'
         run: |

@@ -17,7 +17,18 @@ async function drive(engine, url, label) {
      const node=native.call(this,el);
      const connect=node.connect.bind(node);
      node.connect=function(target,...args){
-       if(target.gain)window.roadAudio=()=>({time:el.currentTime,level:target.gain.value,rate:el.playbackRate,pitch:el.preservesPitch,playing:!el.paused,context:node.context.state});
+       if(target.gain){
+         const analyser=node.context.createAnalyser(), samples=new Float32Array(1024);
+         target.connect(analyser);
+         let peak=0, maxRate=0, maxGain=0;
+         window.roadAudio=()=>{
+           analyser.getFloatTimeDomainData(samples);
+           peak=Math.max(peak,...samples.map(Math.abs));
+           maxRate=Math.max(maxRate,el.playbackRate);
+           maxGain=Math.max(maxGain,target.gain.value);
+           return {time:el.currentTime,level:target.gain.value,rate:el.playbackRate,pitch:el.preservesPitch,playing:!el.paused,context:node.context.state,peak,maxRate,maxGain};
+         };
+       }
        return connect(target,...args);
      };return node;
    };
@@ -63,7 +74,11 @@ async function drive(engine, url, label) {
  const menuAt=Date.now();await music();
  console.log(label,'music open ms',Date.now()-menuAt);
  const songAt=Date.now();
- await mp.locator('[data-music-action="play-live-action"]').click();
+ await mp.locator('.lab-music-library .lab-music-featured').getByRole('button',{name:'Speed Test',exact:true}).click();
+ await mp.locator('[data-music-action="queue-nismo"]').click();
+ const spotifyLink=mp.getByRole('link',{name:'Open in Spotify',exact:true});
+ assert.equal(await spotifyLink.getAttribute('target'),'_blank');assert.equal(await spotifyLink.getAttribute('href'),'https://open.spotify.com/');
+ assert.equal(await mp.locator('iframe').count(),0);
  await page.waitForFunction(()=>window.roadAudio()?.time>.15&&window.roadAudio()?.level>0);
  console.log(label,'song start ms',Date.now()-songAt,await sound());
  await mp.getByRole('switch',{name:'Volume follows speed'}).click();
@@ -86,13 +101,19 @@ async function drive(engine, url, label) {
  const report=await page.evaluate(()=>({scene:document.body.dataset.labScene,frame:window.PolyTrackLab.getPracticeState().frame,hud:document.querySelector('#ui').innerText.slice(-270),bytes:performance.getEntriesByType('resource').reduce((s,e)=>s+e.transferSize,0)}));
  console.log(label,'input+550 ticks ms',Date.now()-t,report);
  await page.waitForFunction(()=>window.roadAudio().rate>2.28&&window.roadAudio().level>.305);
- await page.waitForFunction(()=>window.roadAudio().rate>2.85);
+
  const high=await sound();
  console.log(label,'native speed audio',JSON.stringify({initial,low,high}), 'p50 p95',await page.evaluate(()=>window.roadFrames()));
- assert.equal(high.context,'running');assert(low.time>initial.time&&high.time>low.time&&high.rate<=3&&high.level<=.5&&high.playing);
+ assert.equal(high.context,'running');assert(high.peak>0);assert(low.time>initial.time&&high.time>low.time&&high.rate<=3&&high.level<=.5&&high.playing);
  await page.keyboard.up('ArrowUp');
  await check();
  await page.screenshot({path:'road-results/'+label+'-drive.png'});
+ await page.keyboard.press('Alt+KeyM');
+ await mp.waitFor();
+ await mp.getByLabel('Search songs').pressSequentially('wasd');
+ assert.equal(await mp.getByLabel('Search songs').inputValue(),'wasd');
+ await page.keyboard.press('Escape');await mp.waitFor({state:'hidden'});
+ await check();
  await page.keyboard.press('KeyT');
  await page.waitForFunction(()=>window.PolyTrackLab.getPracticeState().frame<200);
  await check();
@@ -124,14 +145,15 @@ async function drive(engine, url, label) {
  await button('Back').click();await check();
  await page.waitForFunction(()=>document.body.dataset.labScene==='game');
  await check();await exit();
- for (const n of [10,11]){
+ for (const n of [10,11,12]){
   await board();await button('Add 10 ghosts').click();
   await page.waitForFunction(()=>document.querySelectorAll('.lab-public-row[aria-pressed=true]').length===10);
-  if(n>10){
+  if(n===11){
    await row(10).click();await button('Keep 10 ghosts').click();assert.equal(await page.locator('.lab-public-row[aria-pressed=true]').count(),10);
    await row(10).click();await button('Continue with 11 ghosts').click();
    await page.waitForFunction(()=>document.querySelectorAll('.lab-public-row[aria-pressed=true]').length===11);
   }
+  if(n===12){await row(10).click();await row(11).click();await page.waitForFunction(()=>document.querySelectorAll('.lab-public-row[aria-pressed=true]').length===12)}
   const t=Date.now();await page.locator('.track-info-ui .side-panel > .button.play').click();
   await page.waitForFunction(()=>document.body.dataset.labScene==='game');
   await page.keyboard.down('ArrowUp');

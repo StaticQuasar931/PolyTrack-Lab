@@ -8,6 +8,12 @@ The reference is generated with npm run docs:build. npm run docs:check detects d
 
 The original Kodub logo, menus, buttons, fonts, colors, loading screen and button animations are preserved, with a small LAB label under the logo. Physics Lab stays the fifth home button, including after Settings rebuilds the menu. The Static link keeps its original placement and appearance with colored lettering only.
 
+## Quick drive
+
+Open **Physics Lab** and choose **Arcade** for more grip or **Original** to return to stock. Apply, then open **Play**. Each setup has its own best time on this device.
+
+Press **Alt+M** for Music player and try **Speed Test**. Volume follows speed and Tempo follows speed are separate switches. Start with Linear, then try Louder sooner or Louder later. A reload keeps the song and queue. Press Play when you want to resume. Open in Spotify launches another tab. Only Lab songs use the speed effects.
+
 ## Play on your computer
 
 Install Node.js if it is not already installed, then double-click **START-GAME.cmd**. Keep its server window open while playing. Alternatively, run `npm start` in this folder and open http://localhost:8080.

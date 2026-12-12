@@ -1,5 +1,6 @@
 (() => {
   'use strict';
+  if (location.hostname !== '127.0.0.1') return;
   const lab = window.PolyTrackLab = window.PolyTrackLab || {};
   const flowKey = 'polytrack-lab:spotify-pkce';
   const callback = new URL(location.href);

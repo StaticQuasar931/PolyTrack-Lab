@@ -11,7 +11,7 @@
   lab.getPracticeState=snapshot;
   lab.getPhysicsKey=()=>baseKey()+(active()?'~tas':'');
   lab.replayEnabled=lab.canReplay=()=>!active()&&baseReplay();
-  lab.getPracticePacket=()=>({rate:active()?rate:1,paused:(panelOpen&&!lab.physicsRestarting&&(typeof document.querySelector!=='function'||!!document.querySelector('.lab-tools-menu[open],.ptlab-dialog[open],.lab-wheel-dialog[open],.lab-submit-dialog[open]')))||active()&&paused,step:0,inputs:active()?inputs:null});
+  lab.getPracticePacket=()=>({rate:active()?rate:1,paused:(panelOpen&&!lab.physicsRestarting&&(typeof document.querySelector!=='function'||!!document.querySelector('.lab-tools-menu[open],.lab-music-dialog[open],.ptlab-dialog[open],.lab-wheel-dialog[open],.lab-submit-dialog[open]')))||active()&&paused,step:0,inputs:active()?inputs:null});
   const send=(step=0)=>lab.sendPractice?.({...lab.getPracticePacket(),step});
   const log=(step=0)=>{if(!active())return;const mask=inputs?Number(inputs.up)+2*Number(inputs.right)+4*Number(inputs.down)+8*Number(inputs.left):0;changes.push([frame(),rate,Number(paused),mask,step]);totalChanges++;if(changes.length>128)changes.shift();};
   lab.getPracticeRunInfo=()=>active()?{version:1,changes:changes.map(row=>row.slice()),totalChanges,truncated:totalChanges>changes.length}:null;
