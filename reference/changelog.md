@@ -1,6 +1,15 @@
 # Versioned changelog
 
-Build 1.19.0
+Build 1.20.0
+
+## 1.20.0
+
+- Added a measured 12 or 20 ghost limit after opt-in, a buffering fix and capture matching. Ten remains the normal limit.
+- Local times can filter by ruleset and show exact setup PB differences. Play again starts a matching run.
+- Extra Tracks loads the visible results first and keeps keyboard focus when marking a favorite.
+
+- Added Linked intensity, single-edit Undo, Save a copy and the Advanced range between Extended and Sandbox.
+- Added independent volume curves, one-click mixes and playback position recovery. Public Spotify opens in a separate tab.
 
 ## 1.19.0
 
@@ -60,4 +69,4 @@ Build 1.19.0
 
 ## Planned or out of scope
 
-Track-specific music scaling from first-place run graphs and new physics range tiers are outside the current build.
+Track-specific scaling from first-place runs, local audio imports and Spotify tempo control are unavailable.

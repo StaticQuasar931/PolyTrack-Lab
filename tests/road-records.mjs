@@ -11,7 +11,15 @@ export async function recordDrive(page){
   const favorite=page.locator('.sq-extra-card .sq-extra-favorite').first();
   await favorite.focus();await favorite.press('Enter');
   await page.waitForFunction(()=>document.activeElement.matches('.sq-extra-favorite'));
-  await page.keyboard.press('Escape');
+  const first=page.locator('.sq-extra-card').first();
+  const entryId=await first.getAttribute('data-entry');
+  const expected=await page.evaluate(async id=>(await window.PolyTrackLab.getExtraTracks()).find(e=>String(e.id)===id).trackId,entryId);
+  await first.locator('.sq-extra-play').click();
+  await side.waitFor();
+  assert.equal(await lab(),expected);
+  await button('Back').click();
+  await page.locator('.lab-rolling-entry button').waitFor();
+  console.log('PASS Extra Tracks native preview after marking favorite');
   const id='fb769ac2ea77e8f19a21a9dd3071742f2342bd49c41e4748d7e8c7903d4f0778';
   await page.locator('.lab-rolling-entry button').click();
   await side.waitFor();assert.equal(await lab(),id);

@@ -53,7 +53,7 @@
        const response = await fetch(rolling.trackPath);
        if (!response.ok) throw Error('Course unavailable. Try again.');
        const code = (await response.text()).trim();
-       if(!button.isConnected||button.closest('.track-selection-ui.hidden')||document.querySelector('.track-info-ui'))return;
+       if(!button.isConnected||!button.closest('.tracks-container.open')||button.closest('.track-selection-ui.hidden')||document.querySelector('.track-info-ui'))return;
        lab.previewTrackCode(code, rolling.trackId, rolling.thumbnailUrl);
      } catch (error) {
        status.textContent = error.message;

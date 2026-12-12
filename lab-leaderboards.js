@@ -131,7 +131,7 @@
       if(!board.isConnected)return;
       const note=board.closest('.track-info-ui')?.querySelector('.opponents-container');if(!note)return;
       const nativeWatch=ui.querySelector('.track-info-ui .side-panel > .button.watch');
-      if(nativeWatch){nativeWatch.hidden=state.active==='snapshot'&&rankedTracks.has(state.trackId);nativeWatch.dataset.labPublicSelection=String(state.active==='snapshot'&&selectedPublic.size>0);nativeWatch.disabled=nativeWatch.hidden||!(state.active==='snapshot'&&selectedPublic.size)&&!(lab.getPersonalBest?.(state.trackId)>0&&lab.replayEnabled?.()!==false);}
+      if(nativeWatch){nativeWatch.hidden=state.active==='snapshot'&&(rankedTracks.has(state.trackId)||!state.snapshot?.entries?.length);nativeWatch.dataset.labPublicSelection=String(state.active==='snapshot'&&selectedPublic.size>0);nativeWatch.disabled=nativeWatch.hidden||!(state.active==='snapshot'&&selectedPublic.size)&&!(lab.getPersonalBest?.(state.trackId)>0&&lab.replayEnabled?.()!==false);}
       if(state.active==='snapshot'&&selectedPublic.size){note.classList.remove('no-opponents');note.textContent=`${selectedPublic.size} Original ghost${selectedPublic.size===1?'':'s'} · You: ${lab.getSetupIdentity().label}. Play to race; Watch to spectate.`;}
       else {note.classList.add('no-opponents');note.textContent=state.active==='snapshot'?(rankedTracks.has(state.trackId)?'Saved Ranked results are reference times. Play uses your current setup.':'Select ghosts on the left, then choose Play or Watch.'):'Click a saved time for its physics and replay actions.';}
     }
@@ -391,7 +391,7 @@
         if (request !== state.token || !board.isConnected) return;
         state.snapshot = { available: false }; state.error = 'This saved public snapshot could not load. Local Lab times are unaffected.';
       }
-      updateStatus(); refreshComparison(); if (state.active === 'snapshot') render();
+      updateStatus(); refreshComparison(); updateOpponentSummary(); if (state.active === 'snapshot') render();
     };
     states.set(board, state); select('local'); updateStatus();
     local.addEventListener('click', () => select('local'));

@@ -1,13 +1,13 @@
 # Music player
 
-Build 1.19.0
+Build 1.20.0
 
 Open Music player from home, Settings > Lab settings, Lab Tools, the optional mini player or Alt+M. Inside Physics Lab, choose Open music player near the section links to keep your draft open. Tap Play, a song’s Play button, or Play playlist to start. Original music switches back to the native soundtrack. Audio starts with a user action.
 
 | Control | Default and behavior |
 | --- | --- |
-| Playlist | Race Mix by default. All songs, Race Mix, Vocal hits, Night Drive, Neon Circuit, Scenic Drives, Speed Test, Drum & Bass, After Hours, Guitar Drive, and Liked songs are available. Search matches titles and artists in the selected playlist and offers Search all songs when matches exist elsewhere. |
-| Featured playlists | Speed Test, Race Mix and Vocal hits start with one click and use the selected playlist after the existing queue. |
+| Playlist | Race Mix by default. All songs, Race Mix, Vocal hits, Night Drive, Neon Circuit, Scenic Drives, Cruise, Grind, High Speed, Speed Test, Drum & Bass, After Hours, Guitar Drive, and Liked songs are available. Search matches titles and artists in the selected playlist and offers Search all songs when matches exist elsewhere. |
+| Featured playlists | Speed Test, Cruise, Grind and High Speed start with one click and use the selected playlist after the existing queue. |
 | Tempo follows speed | Off by default, in Tempo lab. Lab songs play at 1.00× at 0 km/h and ease to Maximum playback rate by the selected Speed for maximum tempo in a run or replay. Between tracks they return to 1.00×. |
 | Maximum playback rate | 1.25× by default, adjustable from 1.00× to 3.00× in 0.05× steps. |
 | Tempo response | Linear by default. Early boost raises the tempo earlier. Late boost raises it later. |
@@ -18,7 +18,8 @@ Open Music player from home, Settings > Lab settings, Lab Tools, the optional mi
 | Volume follows speed | Off by default. When on, gain rises smoothly from Speed minimum at 0 km/h to Speed maximum at 240 km/h in a track or replay. Between tracks, Master volume and the chosen transition mode apply. |
 | Speed minimum / Speed maximum | Defaults are 45% and 100% of Master volume. Each has a 0–100% range, subject to minimum staying at or below maximum. Equal values keep level constant in a race. |
 | Live volume / Speed effect depth | Live volume is the current smoothed level as a percentage of full output after stopped or transition behavior. Speed effect depth is the difference between the two limits in percentage points. |
-| Reset volume defaults | Restores Master volume, the toggle and both speed limits. |
+| Volume response | Linear by default. Louder sooner uses the square root of speed fraction. Louder later squares it. This changes volume only. |
+| Reset volume defaults | Restores Master volume, the toggle, the response curve and both speed limits. |
 | Show in-race mini player | Off by default. In-race top-right controls open the player, play/pause and skip. |
 | When stopped | Keep playing by default. Play quietly reduces volume to 35% of its calculated level after a brief stop. Pause and resume fades out and pauses. |
 | Between tracks | Keep playing by default. After a brief transition, choose normal volume, quiet playback or pause until returning to a race. |
@@ -27,7 +28,7 @@ Open Music player from home, Settings > Lab settings, Lab Tools, the optional mi
 | Like | Toggles whether a track appears in Liked songs. |
 | Play, Pause, Skip | Alt+P plays or pauses. Alt+N skips. Alt+Up and Alt+Down change master volume by five percentage points. Shortcuts do not intercept typing or another open dialog. |
 
-The same song plays through a usual crash or restart, subject to your stopped and between-track policies. A full page reload requires starting playback again. Settings, likes and the queue are saved on this device. Files are hosted with Lab under CC BY 4.0. The library contains 45 tracks, including 13 vocal tracks. Open Spotify under Now Playing, paste a song, album or playlist link, and choose Load Spotify. Press Play inside Spotify, then close the music menu to drive. The Spotify button in the in-race bar reopens the player. Close Spotify player ends the session. Experimental remote controls can send Play/Pause in some browsers. Try a Spotify playlist loads a public sample. Spotify controls its own volume and playback speed. The Lab queue and tempo effects apply to Lab tracks. The loopback-only Spotify Premium developer test requires your own Spotify app Client ID and authorization. Enable Spotify device, choose Allow playback, then select PolyTrack Lab in Spotify Connect. Master volume and Volume follows speed target that device. Spotify tempo stays unchanged.
+The same song plays through a usual crash or restart, subject to your stopped and between-track policies. Press Play to resume after reload. The last song, position, settings, likes and queue stay on this device. Speed Test, Cruise, Grind and High Speed start a mix in one click. Between tracks also applies on pause and while using the music panel. Lab hosts 45 tracks, including 13 vocal tracks, under CC BY 4.0. Open in Spotify opens a separate tab, using your previously saved Spotify link if available. The public game does not control Spotify. Lab's volume, tempo and pitch settings apply to Lab songs. The separate loopback developer experiment has only mock evidence for speed-based gain.
 
 | File | Track and artist | Source |
 | --- | --- | --- |

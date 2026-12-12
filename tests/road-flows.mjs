@@ -158,11 +158,14 @@ try {
   });
   const menu = page.locator('.lab-tools-menu > summary');
   await tap(menu);
+  await page.locator('.lab-tools-menu[open]').waitFor();
+  console.log('PASS touch Lab Tools');
   await tap(page.locator('.lab-tools-panel').getByText('Physics Lab', { exact: true }));
   const physics = page.locator('.ptlab-dialog');
   await tap(physics.getByRole('button', { name: 'Advanced tuning', exact: true }));
   await page.locator('.ptlab-advanced[open] > summary:focus').waitFor();
   await tap(physics.locator('.ptlab-music-link'));
+  await music.waitFor();
   await press('Alt+ArrowDown');
   assert.equal(await master.inputValue(), '35');
   await press('Alt+ArrowUp');

@@ -131,3 +131,7 @@
 #ui .lab-experiment-label small,#ui .lab-setup-delta{font:16px ForcedSquare,Arial,sans-serif;color:inherit}
 #ui .lab-setup-delta{display:block;text-align:right;margin-top:4px}
 #ui .leaderboard-ui[data-lab-leaderboard] .lab-experiment-row{clip-path:none}
+.lab-tools-panel a.button{display:flex;align-items:center;justify-content:center;text-decoration:none;color:#fff;min-height:40px}
+.lab-tools-panel :is(button,summary){min-height:40px}
+@media(pointer:coarse){.lab-tools-panel :is(button,a.button,summary),#ui .lab-experiment-tools select,#ui .lab-ghost-tools>.button{min-height:44px}}
+@media(prefers-reduced-motion:reduce){.lab-home-button,.lab-track-tools *,.lab-music-dialog *,.ptlab-dialog *,.sq-extra-overlay *{animation:none!important;transition:none!important;scroll-behavior:auto!important}}

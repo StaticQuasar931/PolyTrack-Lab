@@ -35,7 +35,7 @@
   }
   function ensureExtra(menu){
     const wrapper=menu.querySelector('.track-selection-ui .tracks-container.no-group-containers > .wrapper');
-    if(!wrapper||wrapper.querySelector('.lab-extra-entry'))return;
+    if(!wrapper?.parentElement.classList.contains('open')||wrapper.querySelector('.lab-extra-entry'))return;
     const card=document.createElement('div');card.className='track sq-extra-tracks-entry lab-extra-entry';
     const button=document.createElement('button');button.type='button';button.className='button';
     const title=document.createElement('div');title.className='track-title';const name=document.createElement('p');name.textContent='Extra Tracks';title.append(name);
@@ -56,7 +56,13 @@
     const menu=ui.querySelector(':scope > .menu-ui');
     const home=menu?ensureHome(menu):false;
     if(home)lab.mountMusicButton?.(menu);
-    if(menu){ensureExtra(menu);lab.ensureFeaturedTracks?.(menu);ensureRunway(menu);ensureRolling(menu);ensureRunwayDemo();}
+    if(menu){
+      lab.ensureFeaturedTracks?.(menu);
+      if(menu.querySelector('.track-selection-ui .tracks-container.no-group-containers.open')){
+        ensureExtra(menu);ensureRunway(menu);ensureRolling(menu);
+      }
+      ensureRunwayDemo();
+    }
     for(const weekly of ui.querySelectorAll('.track-of-the-week'))if(!weekly.querySelector('.lab-weekly-source')){
       const source=document.createElement('span');source.className='lab-weekly-source';source.textContent=lab.weeklyStatus?.source==='live'?'Live Kodub selection':'Saved Kodub selection';(weekly.querySelector('.track-of-the-week-info')||weekly).append(source);
     }
@@ -85,8 +91,8 @@
     if(hint){const config=lab.getSettings();const keys=[];if(!race)runLabel='';if(race&&!runLabel){const custom=lab.fields.some(field=>config[field.key]!==field.default),identity=lab.getSetupIdentity(config);runLabel=(lab.getPracticeState?.().enabled?"TAS Practice":custom?"Custom Physics":"Original Physics")+(custom?" · "+identity.name:"")+(lab.getActiveCourse?.()?" · Course rules":"")+(lab.getWheelState?.().enabled?' · Wheel '+(lab.getWheelState().mode==='modified'?'Modified':'Original'):'');}for(const [action,label] of [['boost','Boost'],['handbrake','Slide'],['jump','Jump']])if(config[action]>0)keys.push((lab.isMechanicBindingEnabled?.(action)===false?'Choose a free key':lab.getBindingLabel(action))+' '+label);if(config.airJumps>0)keys.push(config.airJumps+" air jump"+(config.airJumps===1?"":"s"));text(hint,spectating?'Watching replay · Your physics setup is kept.':[runLabel,...keys].filter(Boolean).join(' · '));hint.hidden=true;const toggle=document.querySelector('.lab-tools-menu > summary');if(toggle){const label=race?(spectating?'Replay':runLabel):'Lab Tools';text(toggle,label+' ▾');toggle.setAttribute('aria-label','Lab Tools'+(race?' · '+label:''));toggle.title=hint.textContent;}}
   }
   async function trainingPreview(entry,button,thumbnail){
-    const selector=button.closest('.track-selection-ui');
-    const current=()=>selector?.isConnected&&!selector.classList.contains('hidden')&&!ui.querySelector('.track-info-ui');
+    const selector=button.closest('.track-selection-ui'),tab=button.closest('.tracks-container');
+    const current=()=>tab?.classList.contains('open')&&selector?.isConnected&&!selector.classList.contains('hidden')&&!ui.querySelector('.track-info-ui');
     const parsed=await lab.saveTrainingTrack(entry,current);
     if(parsed&&current())selector.labPreviewTrack(parsed.trackMetadata,parsed.trackData.environment,async()=>parsed.trackData,'custom',entry.trackId,thumbnail);
     else button.disabled=false;

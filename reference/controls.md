@@ -1,6 +1,6 @@
 # Controls and shortcuts
 
-Build 1.19.0
+Build 1.20.0
 
 ## Driving and menus
 
@@ -14,7 +14,7 @@ Build 1.19.0
 
 - Release 1–9 to toggle the matching rank. 0 toggles rank 10. Number pad digits work too.
 - Hold two digits together, such as 5 and 8, to add every available ghost from rank 5 through rank 8 inclusive.
-- = runs Add 10. An empty selection picks the top ten available ghosts and repeating adds the next ten. Select available adds every playable recording. Clear empties the selection.
+- = runs Add 10. It adds up to ten more playable ghosts within this preview's limit. Fill to 12 or Fill to 20 selects available recordings up to that limit. Clear empties the selection.
 - Use the native Play button to race selected ghosts or Watch to view them. Right-click an individual row for replay actions.
 
 ## TAS practice
@@ -29,7 +29,7 @@ Default Logitech PRO mapping: A selects or plays, B goes back, X resets to check
 
 ## Native Settings
 
-These settings govern the native game. The Music player’s Maximum volume is separate from the native Music volume slider.
+These settings govern the native game. The Music player’s Master volume is separate from the native Music volume slider.
 
 | Setting | Default | Choices or range |
 | --- | --- | --- |

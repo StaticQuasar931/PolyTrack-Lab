@@ -257,6 +257,8 @@ async function profile(engine, slow){
   await button('Play').waitFor();
   const usable=Date.now()-start;
   const startup={count,transfer,usable};
+  const early=await page.evaluate(()=>performance.getEntriesByType('resource').filter(e=>/extra-tracks\/catalog\.json|snapshots\/leaderboards\/index\.json|audio\/lab-music\//.test(e.name)).map(e=>new URL(e.name).pathname));
+  assert.deepEqual(early,[]);
   let t=Date.now();await button('Play').click();await page.getByRole('button',{name:/^Custom tracks/i}).click();
   await page.locator('.lab-extra-entry button').waitFor();
   const menu=Date.now()-t;

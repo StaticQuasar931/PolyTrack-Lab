@@ -401,7 +401,7 @@
   lab.previewExtraTrack = async (entry,{isCurrent}={})=>{
     const selector=document.querySelector('.track-selection-ui:not(.hidden)');
     const parsed=await prepareExtraTrack(entry);
-    if(isCurrent&&!isCurrent()||!selector?.isConnected||selector.classList.contains('hidden'))return;
+    if((isCurrent&&!isCurrent())||!selector?.isConnected||selector.classList.contains('hidden')||!selector.querySelector('.tracks-container.no-group-containers.open'))return;
     if(cacheCourse(parsed))savedExtraTracks.add(parsed.trackData.getId());
     selector.labPreviewTrack(parsed.trackMetadata,parsed.trackData.environment,async()=>parsed.trackData,'custom',parsed.trackData.getId(),entry.thumbnailPath||entry.thumbnailUrl);
   };
@@ -512,7 +512,6 @@
   }
   lab.installApi = (Api, runtimeTypes) => {
     types = runtimeTypes;
-    void lab.loadTrackNames();
     apiInstance = new Api();
     const proto = Api.prototype;
     proto.submitLeaderboard = async (user, nickname, countryCode, carStyle, trackId, verified, frames, recording) => ({

@@ -1,10 +1,11 @@
 # PolyTrack Lab
 
-> Static reference for build 1.19.0. Local physics, racing, ghosts, courses and music. No game startup is required.
+> Static reference for build 1.20.0. Local physics, racing, ghosts, courses and music. No game startup is required.
 
 ## Reference
 
 - [Overview](https://staticquasar931.github.io/PolyTrack-Lab/reference/index.md)
+- [Quick start](https://staticquasar931.github.io/PolyTrack-Lab/reference/help.md)
 - [Physics and presets](https://staticquasar931.github.io/PolyTrack-Lab/reference/physics.md)
 - [Controls and shortcuts](https://staticquasar931.github.io/PolyTrack-Lab/reference/controls.md)
 - [Tracks, records and features](https://staticquasar931.github.io/PolyTrack-Lab/reference/features.md)
