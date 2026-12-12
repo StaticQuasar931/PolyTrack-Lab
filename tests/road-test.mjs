@@ -44,8 +44,23 @@ async function drive(engine, url, label) {
  page.on('response',r=>{if(r.status()>=400)console.log(r.status(),new URL(r.url()).pathname.slice(0,110))});
  try {
  const button=(name)=>page.getByRole('button',{name,exact:true});
+ if(label==='pages'){
+   const files=['index.html','reference/help.md','lab-ghosts.js','lab-api.js','lab-music.js','main.bundle.js','lab-storage.js','llms.txt'];
+   const {readFileSync}=await import('node:fs');
+   const deadline=Date.now()+360000;
+   const remaining=new Set(files);
+   while(remaining.size&&Date.now()<deadline){
+     for(const file of [...remaining]){
+       const check=await fetch(new URL(file+'?build='+process.env.GITHUB_SHA,url),{signal:AbortSignal.timeout(15000)}).catch(()=>null);
+       if(check?.ok&&(await check.text()).replaceAll('\r\n','\n')===readFileSync(file,'utf8').replaceAll('\r\n','\n'))remaining.delete(file);
+     }
+     if(remaining.size)await new Promise(r=>setTimeout(r,15000));
+   }
+   assert.equal(remaining.size,0,'Unmatched served files: '+[...remaining].join(', '));
+   console.log('PASS served asset comparison',files.join(', '));
+ }
  const start=Date.now();
- const res=await page.goto(url,{waitUntil:'domcontentloaded'});
+ const res=await page.goto(label==='pages'?url+'?build='+process.env.GITHUB_SHA:url,{waitUntil:'domcontentloaded'});
  assert.equal(res.status(),200);
  await button('Play').waitFor();
  const usable=Date.now()-start;
@@ -65,6 +80,20 @@ async function drive(engine, url, label) {
  const check=async()=>assert.deepEqual(await page.evaluate(()=>window.PolyTrackLab.getSettings()),chosen);
  await check();
  assert.equal(chosen.acceleration,2.4);
+ // An isolated second tab speaks the pinned Ranked and Lab guard protocols.
+ const peer=await page.context().newPage();
+ await peer.goto(new URL('reference/help.html',url).href,{waitUntil:'domcontentloaded'});
+ const guards=await peer.evaluate(async()=>{
+   const test=name=>new Promise(resolve=>{
+     const channel=new BroadcastChannel(name);
+     let conflict=false;channel.onmessage=e=>{if(e.data==='conflict')conflict=true};
+     channel.postMessage('new-instance');setTimeout(()=>{channel.close();resolve(conflict)},1800);
+   });
+   return Promise.all([test('polytrack-single-instance'),test('polytrack-lab-single-instance')]);
+ });
+ assert.deepEqual(guards,[false,true]);
+ await peer.close();await page.bringToFront();
+ console.log(label,'PASS independent tab guards');
  const labButton=page.locator('.main-buttons-container .lab-home-button');
  await labButton.click();
  const dialog=page.locator('#ptlab-dialog[open]');
@@ -235,7 +264,7 @@ async function drive(engine, url, label) {
  }
  }finally{await browser.close()}
 }
-async function profile(engine, slow){
+async function profile(engine, slow, build='after',port=8087){
  const isChrome=engine===chromium, label=slow?'constrained':'standard';
  const browser=await engine.launch({channel:'chrome',headless:false,args:['--enable-unsafe-swiftshader','--use-angle=swiftshader','--no-sandbox']});
  try{
@@ -253,12 +282,12 @@ async function profile(engine, slow){
  for (const state of ['cold','warm']){
   transfer=count=0;
   const start=Date.now();
-  await page.goto('http://localhost:8087/',{waitUntil:'domcontentloaded'});
+  await page.goto('http://localhost:'+port+'/',{waitUntil:'domcontentloaded'});
   await button('Play').waitFor();
   const usable=Date.now()-start;
   const startup={count,transfer,usable};
   const early=await page.evaluate(()=>performance.getEntriesByType('resource').filter(e=>/extra-tracks\/catalog\.json|snapshots\/leaderboards\/index\.json|audio\/lab-music\//.test(e.name)).map(e=>new URL(e.name).pathname));
-  assert.deepEqual(early,[]);
+  if(build==='after')assert.deepEqual(early,[]);
   let t=Date.now();await button('Play').click();await page.getByRole('button',{name:/^Custom tracks/i}).click();
   await page.locator('.lab-extra-entry button').waitFor();
   const menu=Date.now()-t;
@@ -268,7 +297,7 @@ async function profile(engine, slow){
   const rows=await page.locator('article.sq-extra-card').count();
   assert(rows>0&&rows<=12);
   const raf=await page.evaluate(async()=>{const a=[];let time=performance.now();for(let i=0;i<32;i++){const now=await new Promise(requestAnimationFrame);a.push(now-time);time=now}a.sort((a,b)=>a-b);return [a[16],a[30]]});
-  console.log('PROFILE',label,state,JSON.stringify({startup,menu,catalog,rows,raf,count,transfer}));
+  console.log('PROFILE',build,label,state,JSON.stringify({startup,menu,catalog,rows,raf,count,transfer}));
   await page.keyboard.press('Escape');
  }
  }finally{await browser.close()}
@@ -285,7 +314,19 @@ try{
      catch(e){console.error(e,await page.evaluate(()=>document.body.innerText.slice(-1200)));throw e}
    }finally{await browser.close()}
  }
- if(process.env.LAB_ENGINE==='profile'){await profile(chromium,false);await profile(chromium,true)}
+ if(process.env.LAB_ENGINE==='profile'){
+   if(process.env.LAB_BASELINE){
+     const {createServer}=await import('../baseline/serve.cjs');
+     const base=createServer();
+     await new Promise(resolve=>base.listen(8088,'127.0.0.1',resolve));
+     try{
+       await profile(chromium,false,'before',8088);
+       await profile(chromium,false);
+       await profile(chromium,true);
+       await profile(chromium,true,'before',8088);
+     }finally{base.close()}
+   }else{await profile(chromium,false);await profile(chromium,true)}
+ }
  for(const [engine,url,label] of [[chromium,'https://staticquasar931.github.io/PolyTrack-Lab/','pages'],[chromium,'http://localhost:8087/','chrome'],[firefox,'http://localhost:8087/','firefox']]){
  if(process.env.LAB_ENGINE && process.env.LAB_ENGINE!==label)continue;
  try{await drive(engine,url,label)}catch(e){console.error(String(e).slice(0,600));process.exitCode=1;}

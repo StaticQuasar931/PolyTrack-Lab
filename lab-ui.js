@@ -29,7 +29,7 @@
     if (!Number.isFinite(value)) return 'Enter a valid number.';
     if(f.options)return f.options[value]??'Choose an option.';
     if (value === f.default) return ({acceleration:'How quickly you gain speed. Original: 1×.',reverse:'Power while reversing. Original: 1×.',braking:'How quickly the brake slows you. Original: 1×.',grip:'How strongly tires hold the road. Original: 1×.',steering:'How tightly the car turns. Original: 1×.',downforce:'Road hold at high speed. Original: 1×.',coasting:'Extra slowing when you release both pedals. Original: off.',maxSpeed:'No added speed cap. Set a speed to limit it.',boost:`Off. Add strength to enable ${keyLabel('boost')} boost.`,handbrake:`Off. Add strength to enable ${keyLabel('handbrake')} slides.`,jump:`Off. Add strength to enable ${keyLabel('jump')} jumps.`,gravity:'Normal gravity. Lower it for longer airtime.'})[f.key] || 'Original game behavior.';
-    if (f.key === 'maxSpeed') return value ? `Limits total speed to ${format(value,f)}.` : 'Original uncapped speed.';
+    if (f.key === 'maxSpeed') return value ? `Limits total speed to ${format(value,f)}.` : 'No added speed cap.';
     if (f.key === 'boost') return value ? `${keyLabel('boost')} adds ${num(value)}× original engine power.` : 'Boost disabled.';
     if (f.key === 'jump') return value ? `${keyLabel('jump')} on the ground: ${format(value,f)} upward speed.` : 'Jump disabled.';
     if (f.key === 'airJumps') return value ? `${num(value)} extra ${keyLabel('jump')} ${value===1?'press':'presses'} in the air. Enable Jump strength too.` : 'Off. Land to jump again.';

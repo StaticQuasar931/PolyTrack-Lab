@@ -397,7 +397,7 @@
     lab.rememberTrackName(entry.trackId,parsed.trackMetadata.name);
     return parsed;
   };
-  lab.isExtraTrackSaved = entry => !!(runtime?.isCustomTrack?.(entry?.trackId) || savedExtraTracks.has(entry?.trackId));
+  lab.isExtraTrackSaved = entry => runtime?.isCustomTrack ? !!runtime.isCustomTrack(entry?.trackId) : savedExtraTracks.has(entry?.trackId);
   lab.previewExtraTrack = async (entry,{isCurrent}={})=>{
     const selector=document.querySelector('.track-selection-ui:not(.hidden)');
     const parsed=await prepareExtraTrack(entry);

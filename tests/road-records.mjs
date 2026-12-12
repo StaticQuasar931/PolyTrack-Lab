@@ -5,8 +5,23 @@ export async function recordDrive(page){
   const side=page.locator('.track-info-ui .side-panel');
   const writes=[];
   page.on('request',r=>{if(!['GET','HEAD','OPTIONS'].includes(r.method())&&!new URL(r.url()).host.endsWith('.google-analytics.com'))writes.push(new URL(r.url()).pathname)});
+  // Only in the fresh runner profile. Simulate a file the native list could not parse.
+  assert.ok(await page.evaluate(async()=>{
+    const lab=window.PolyTrackLab, prefix='polytrack_v5_prod_track_',name=prefix+'Rolling Hills Racer';
+    lab.storage.setItem(name,'spare test copy');
+    try{
+      await lab.saveTrainingTrack({trackId:'fb769ac2ea77e8f19a21a9dd3071742f2342bd49c41e4748d7e8c7903d4f0778',trackPath:'lab-tracks/rolling-hills-racer.track'});
+      if(lab.storage.getItem(name)!=='spare test copy')return false;
+    }finally{lab.storage.removeItem(name)}
+    const meta=await (await fetch('lab-tracks/runway.json')).json();
+    const parsed=await lab.saveTrainingTrack(meta);
+    return lab.storage.getAllKeys().includes(prefix+parsed.trackMetadata.name);
+  }));
+  await page.reload({waitUntil:'domcontentloaded'});
   await button('Play').click();
   await page.getByRole('button',{name:/^Custom tracks/i}).click();
+  await page.waitForFunction(()=>window.PolyTrackLab.isExtraTrackSaved({trackId:'dfcdc5ee1d27ece87ee65a36075439b3a7148d06b67fbcf6c352897e98d884b7'}));
+  console.log('PASS saved colon title reload and same-title collision protection');
   await page.locator('.lab-extra-entry button').click();
   const favorite=page.locator('.sq-extra-card .sq-extra-favorite').first();
   await favorite.focus();await favorite.press('Enter');

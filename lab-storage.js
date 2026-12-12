@@ -11,7 +11,7 @@
     getAllKeys: () => {
       const profile = lab.getPhysicsKey?.() || 'default';
       return Object.keys(localStorage).filter(k => k.startsWith(prefix)).map(k => k.slice(prefix.length))
-        .filter(k => !k.includes(':') || k.startsWith(profile + ':'))
+        .filter(k => !k.includes(':') || k.startsWith('polytrack_v5_prod_track_') || k.startsWith(profile + ':'))
         .map(k => k.startsWith(profile + ':') ? k.slice(profile.length + 1) : k);
     }
   };
