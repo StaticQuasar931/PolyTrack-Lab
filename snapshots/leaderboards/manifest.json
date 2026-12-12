@@ -2,9 +2,9 @@
   "schemaVersion": 1,
   "physics": "stock",
   "capturedAt": "2026-12-05T04:08:13.049Z",
-  "requested": 357,
+  "requested": 358,
   "captured": 357,
-  "failed": 0,
+  "failed": 1,
   "tracks": [
     "5803f9e963625804e3de3246d043dc7dde847aa32e991f7f7326b0453f1fa038",
     "7eac4fee1111152cfba4d3737410264ca0f22c7f5a2211e79f0099589b8b48c0",
@@ -364,8 +364,17 @@
     "82f859b7fde28e8b2fc55caceb3289adaac9432e0e3bdce8de39f6cd99da3650",
     "dfcdc5ee1d27ece87ee65a36075439b3a7148d06b67fbcf6c352897e98d884b7"
   ],
-  "failures": [],
+  "failures": [
+    {
+      "trackId": "2bd05344f88caa965de41e4288936be6eec4041899ca36fca83681a120cdfe3f",
+      "error": "Public API HTTP 403",
+      "status": "blocked",
+      "retainedCapturedAt": null
+    }
+  ],
   "audit": "../refresh-audit.json",
-  "refreshComplete": true,
-  "staleIds": []
+  "refreshComplete": false,
+  "staleIds": [
+    "2bd05344f88caa965de41e4288936be6eec4041899ca36fca83681a120cdfe3f"
+  ]
 }

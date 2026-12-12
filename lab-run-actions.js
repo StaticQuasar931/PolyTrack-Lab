@@ -24,12 +24,13 @@
   };
   async function replayFile(trackId){if(!cache.has(trackId)){const work=async()=>{const r=await fetch(`snapshots/replays/${trackId}.json`,{cache:'no-cache',signal:globalThis.AbortSignal?.timeout?.(30000)});if(!r.ok)throw Error('Saved replays could not load. Try again.');if(Number(r.headers?.get?.('content-length'))>=20000000)throw Error('Replay file exceeds the size limit.');const text=await r.text();if(text.length>=20000000)throw Error('Replay file exceeds the size limit.');const v=JSON.parse(text);if(v.trackId!==trackId||v.physics!=='stock'||!Array.isArray(v.entries))throw Error('Invalid replay capture.');return v;};cache.set(trackId,(lab.runGhostTask?lab.runGhostTask(work):work()).catch(error=>{cache.delete(trackId);throw error;}));while(cache.size>4)cache.delete(cache.keys().next().value);}return cache.get(trackId);}
   lab.getPublicReplayCapture=replayFile;
-  lab.playPublicSelection=async(trackId,entries,mode='watch')=>{
+  lab.playPublicSelection=async(trackId,entries,mode='watch',capturedAt)=>{
     const target=lab.trackActions;
     if(target?.trackId!==trackId)throw Error('Open this track before using its ghosts.');
     if(lab.requestGhostParty&&Array.isArray(entries)&&entries.length&&!await lab.requestGhostParty(trackId,entries.length))return;
     if(!['watch','race'].includes(mode)||!Array.isArray(entries)||!entries.length||entries.length>(lab.getGhostLimit?.(trackId)||10))throw Error('Select ghosts within the enabled race limit.');
     const capture=await replayFile(trackId);
+    if(capturedAt&&capture.capturedAt!==capturedAt)throw Error('Capture changed. Reopen this track to refresh recordings.');
     const rows=entries.map(entry=>capture?.entries.find(row=>row.rank===entry.rank&&row.nickname===entry.nickname&&row.timeMs===entry.timeMs&&row.status==='available'));
     if(rows.some(row=>!row))throw Error('One or more selected results have no saved recording. Choose another result.');
     if(lab.trackActions?.trackId!==trackId)throw Error('Open this track before using its ghosts.');
@@ -39,10 +40,11 @@
     lab.setGhostLaunch?.({trackId,count:replays.length,recordingIds:rows.map(row=>row.recordingId),mode});dialog.close();
     if(mode==='race'){lab.markTrackStarting?.();lab.trackActions.race(replays);}else lab.trackActions.watch(replays);
   };
-  lab.showPublicReplay=async(trackId,entry)=>{
+  lab.showPublicReplay=async(trackId,entry,capturedAt)=>{
     const request=open(`#${entry.rank} · ${entry.nickname} · ${time(entry.timeMs)}`);status.textContent='Loading saved replay…';
     let capture;try{capture=await replayFile(trackId);}catch(error){if(request===dialogToken&&dialog.open)status.textContent=error.message;return;}
     if(request!==dialogToken||!dialog.open)return;
+    if(capturedAt&&capture.capturedAt!==capturedAt){status.textContent='Capture changed. Reopen this board.';return;}
     const row=capture?.entries.find(r=>r.rank===entry.rank&&r.timeMs===entry.timeMs&&r.nickname===entry.nickname);
     if(!row||row.status!=='available'){status.textContent='No saved replay is available for this result.';return;}
     status.textContent='Ghost: Original physics. Your setup stays unchanged.';

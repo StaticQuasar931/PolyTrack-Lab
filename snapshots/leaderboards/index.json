@@ -3929,8 +3929,19 @@
       "path": "dfcdc5ee1d27ece87ee65a36075439b3a7148d06b67fbcf6c352897e98d884b7.json",
       "capturedAt": "2026-12-05T04:45:24.610Z",
       "refreshStatus": "empty"
+    },
+    {
+      "trackId": "2bd05344f88caa965de41e4288936be6eec4041899ca36fca83681a120cdfe3f",
+      "name": "fallax II",
+      "category": "extra",
+      "onlyVerified": false,
+      "status": "failed",
+      "total": 0,
+      "path": "2bd05344f88caa965de41e4288936be6eec4041899ca36fca83681a120cdfe3f.json",
+      "capturedAt": null,
+      "refreshStatus": "blocked"
     }
   ],
   "lastIncrementalCaptureAt": "2026-12-05T03:48:45.108Z",
-  "lastRefreshAuditAt": "2026-12-06T01:15:40.563Z"
+  "lastRefreshAuditAt": "2026-12-12T19:21:10.398Z"
 }

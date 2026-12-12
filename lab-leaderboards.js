@@ -221,11 +221,11 @@
         panel.append(summary,columns,results);
         return;
       }
-      const captureId=state.trackId;
+      const captureId=state.trackId, cap=lab.getGhostPartyCap();
       const date = new Date(snapshot.capturedAt).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' });
       const note = make('div', 'lab-snapshot-summary');
       note.append(make('p', 'lab-board-total', `${snapshot.entries.length} saved results · ${snapshot.total.toLocaleString()} public results reported`));
-      note.append(make('p', 'lab-board-note', `Captured ${date}. Normal limit: 10 ghosts. Ghost Party has no fixed cap. Warnings appear after 10, 20, 40, 50, 100, then every 50 ghosts. More ghosts may freeze or crash the browser. They use Original physics; your setup stays unchanged. Right-click for details.`));
+      note.append(make('p', 'lab-board-note', `Captured ${date}. Choose up to 10 ghosts, or opt into Ghost Party for ${cap} on this preview. Opponents use Original physics.`));
       if(['blocked','unsupported'].includes(snapshot.refreshStatus))note.append(make('p','lab-board-note','Last good capture retained. The latest refresh was '+snapshot.refreshStatus+'; the capture date above still applies.'));
       const compare = refreshComparison();
       const message = make('p', 'lab-board-comparison', compare.text); message.dataset.comparison = compare.kind; note.append(message); panel.append(note);
@@ -233,15 +233,17 @@
       const tools=make('div','lab-ghost-tools'),selectionNote=make('span','','0 selected');selectionNote.setAttribute('role','status');
       const clear = make('button', 'button', 'Clear');
       const add = make('button', 'button', 'Add 10');
-      const all = make('button', 'button', 'Select available');
+      const all = make('button', 'button', 'Fill to '+cap);
       add.setAttribute('aria-label', 'Add 10 ghosts');
       add.setAttribute('aria-keyshortcuts', '=');
       add.title = '= adds the next ten available ghosts';
       clear.setAttribute('aria-label', 'Clear ghost selection');
-      all.setAttribute('aria-label', 'Select all available ghosts');
+      all.setAttribute('aria-label','Fill to '+cap+' available ghosts');
+      all.title='Add available ghosts up to the limit for this preview, based on frame times';
       let changing = false;
       const refreshSelection = () => {
-        selectionNote.textContent = selectedPublic.size + ' selected' + (selectedPublic.size > 10 ? ' · Ghost Party' : '');
+        selectionNote.textContent = selectedPublic.size + ' selected' + (selectedPublic.size > 10 ? ' · Ghost Party' : '') + (selectedPublic.size===cap?' · Preview limit reached':'');
+        add.disabled = all.disabled = selectedPublic.size>=cap;
         clear.disabled = !selectedPublic.size;
         updateOpponentSummary();
       };
@@ -261,12 +263,13 @@
           if (operation === 'clear') chosen.clear();
           if (operation === 'add' || operation === 'all') {
             const extra = available.filter(entry => !chosen.has(entry.rank));
-            for (const entry of operation === 'add' ? extra.slice(0,10) : extra) chosen.set(entry.rank,entry);
+            for (const entry of extra.slice(0,Math.min(operation==='add'?10:cap,cap-chosen.size))) chosen.set(entry.rank,entry);
           }
           for (const rank of ranks) {
             if (operation === 'toggle' && chosen.has(rank)) chosen.delete(rank);
             else if (known.has(rank)) chosen.set(rank,known.get(rank));
           }
+          if(chosen.size>cap){selectionNote.textContent='Preview limit of '+cap+' reached. Deselect a ghost to swap.';return;}
           if (chosen.size > selectedPublic.size && lab.requestGhostParty && !await lab.requestGhostParty(captureId,chosen.size)) return;
           if (!tools.isConnected || state.trackId !== captureId) return;
           selectedPublic.clear();
@@ -294,7 +297,10 @@
       state.selectionTools = tools;
       const list = make('ol', 'lab-public-list'); list.tabIndex = 0; list.setAttribute('aria-label', 'Saved public results, scroll to view all ' + snapshot.entries.length);
       const addPreview=previewList(list);
-      const capturePromise=Promise.resolve(lab.getPublicReplayCapture?.(captureId)).catch(()=>lab.getPublicReplayCapture?.(captureId));
+      const capturePromise=Promise.resolve(lab.getPublicReplayCapture?.(captureId)).then(capture=>{
+        if(capture?.capturedAt!==snapshot.capturedAt)throw Error('Replay capture date differs from the board.');
+        return capture;
+      });
       for (const entry of snapshot.entries) {
         const row = make('li', 'lab-public-row'); row.value = entry.rank;
         const rank = make('span', 'lab-public-rank', '#' + entry.rank);
@@ -313,9 +319,9 @@
           if (row.dataset.replayStatus === 'available') void selectGhosts('toggle',[entry.rank]);
           else selectionNote.textContent = row.dataset.replayStatus === 'loading' ? 'Checking replay availability…' : 'No replay is available for this result.';
         };
-        capturePromise.then(capture=>{if(!row.isConnected)return;const saved=capture?.entries.find(saved=>saved.rank===entry.rank&&saved.nickname===entry.nickname&&saved.timeMs===entry.timeMs),available=saved?.status==='available';row.dataset.replayStatus=available?'available':'unavailable';availability.textContent=available?'Replay ready':/Unsupported public car style/.test(saved?.error||'')?'Unsupported car':'No replay';if(!available){row.setAttribute('aria-disabled','true');row.title='Saved score reference only. No replay was captured; right-click for details.';if(selectedPublic.delete(entry.rank)){checked.textContent='☐';row.setAttribute('aria-pressed','false');refreshSelection();}}}).catch(()=>{if(row.isConnected){row.dataset.replayStatus='unavailable';availability.textContent='Unavailable';row.title='Replay capture could not load. Reopen this board to retry.';selectionNote.textContent='Replay availability could not load.';if(!tools.querySelector('.lab-retry-ghosts')){const retry=make('button','button lab-retry-ghosts','Retry replays');retry.type='button';retry.addEventListener('click',render);tools.append(retry);}}});
+        capturePromise.then(capture=>{if(!row.isConnected)return;const saved=capture?.entries.find(saved=>saved.rank===entry.rank&&saved.nickname===entry.nickname&&saved.timeMs===entry.timeMs),available=saved?.status==='available';row.dataset.replayStatus=available?'available':'unavailable';row.setAttribute('aria-label','Ghost rank '+entry.rank+': '+nickname+' · '+time(entry.timeMs)+(available?' · Replay ready':' · No replay'));availability.textContent=available?'Replay ready':/Unsupported public car style/.test(saved?.error||'')?'Unsupported car':'No replay';if(!available){row.setAttribute('aria-disabled','true');row.title='Saved score reference only. No replay was captured; right-click for details.';if(selectedPublic.delete(entry.rank)){checked.textContent='☐';row.setAttribute('aria-pressed','false');refreshSelection();}}}).catch(error=>{if(row.isConnected){if(selectedPublic.size){selectedPublic.clear();refreshSelection();}checked.textContent='☐';row.setAttribute('aria-pressed','false');row.setAttribute('aria-disabled','true');row.dataset.replayStatus='unavailable';availability.textContent='Unavailable';row.title='Replay capture could not load. Reopen this board to retry.';selectionNote.textContent=error?.message||'Replay availability could not load.';if(!tools.querySelector('.lab-retry-ghosts')){const retry=make('button','button lab-retry-ghosts','Retry replays');retry.type='button';retry.addEventListener('click',render);tools.append(retry);}}});
         row.addEventListener('click',toggle);
-        row.addEventListener('contextmenu',event=>{event.preventDefault();lab.showPublicReplay(state.trackId,entry);});
+        row.addEventListener('contextmenu',event=>{event.preventDefault();if(row.dataset.replayStatus==='available')lab.showPublicReplay(captureId,entry,snapshot.capturedAt);else toggle();});
         row.addEventListener('keydown',event=>{if(['Enter',' '].includes(event.key)){event.preventDefault();event.stopPropagation();toggle();}});
       }
       panel.append(list);
@@ -327,7 +333,7 @@
       button?.addEventListener('click',async event=>{
         if(state.active!=='snapshot'||!selectedPublic.size)return;
         event.preventDefault();event.stopImmediatePropagation();if(nativeLaunching)return;nativeLaunching=true;button.disabled=true;let failed=false;
-        try{await lab.playPublicSelection(state.trackId,[...selectedPublic.values()],mode);}catch(error){failed=true;announcement.textContent=error.message;const note=board.closest('.track-info-ui')?.querySelector('.opponents-container');if(note?.isConnected)note.textContent=error.message;}
+        try{await lab.playPublicSelection(state.trackId,[...selectedPublic.values()],mode,state.snapshot.capturedAt);}catch(error){failed=true;announcement.textContent=error.message;const note=board.closest('.track-info-ui')?.querySelector('.opponents-container');if(note?.isConnected)note.textContent=error.message;}
         finally{nativeLaunching=false;button.disabled=false;if(!failed)updateOpponentSummary();}
       },true);
     }
@@ -345,6 +351,7 @@
           : await lab.getPublicLeaderboard(id);
         if (request !== state.token || !board.isConnected) return;
         state.snapshot = snapshot;
+        if(!snapshot.available&&snapshot.refreshStatus==='blocked')state.error='No capture for this course. Kodub declined the last request. Local Lab times still work.';
       } catch (error) {
         if (request !== state.token || !board.isConnected) return;
         state.snapshot = { available: false }; state.error = 'This saved public snapshot could not load. Local Lab times are unaffected.';

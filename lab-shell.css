@@ -121,3 +121,5 @@
 .lab-replay-availability{font:14px ForcedSquare,Arial,sans-serif;color:#c4d6ff;flex:0 0 auto}.lab-public-row[data-replay-status=unavailable] .lab-replay-availability{color:#ffe08a}
 
 .lab-ghost-tools .button[hidden]{display:none}
+
+#ui .track-info-ui .side-panel>.button.watch[hidden]{display:none!important}

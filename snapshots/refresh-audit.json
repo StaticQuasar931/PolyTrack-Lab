@@ -1,14 +1,14 @@
 {
   "schemaVersion": 1,
   "startedAt": "2026-12-05T04:08:13.049Z",
-  "attemptStartedAt": "2026-12-06T01:16:44.928Z",
+  "attemptStartedAt": "2026-12-12T19:21:10.002Z",
   "weeklySource": {
     "kind": "Dated official Ranked selection mirror",
     "url": "https://raw.githubusercontent.com/StaticQuasar931/PolyTrack-0.6.3-Ranked/main/events/kodub/current.json",
-    "trackId": "b001c197c264cec633dc4a88705ab0f6c1eaaba718da43e7adfe12177c7d35b5",
-    "capturedAt": "2026-12-02T15:58:09.785Z",
-    "endTime": "2026-12-06T20:00:00.000Z",
-    "checkedAt": "2026-12-06T01:16:45.649Z",
+    "trackId": "2bd05344f88caa965de41e4288936be6eec4041899ca36fca83681a120cdfe3f",
+    "capturedAt": "2026-12-07T01:31:29.002Z",
+    "endTime": "2026-12-13T20:00:00.000Z",
+    "checkedAt": "2026-12-12T19:21:10.002Z",
     "liveEndpointError": "HTTP 403"
   },
   "inventory": [
@@ -2153,9 +2153,15 @@
       "name": "Lab Runway: Desert Skyway",
       "category": "custom",
       "onlyVerified": false
+    },
+    {
+      "trackId": "2bd05344f88caa965de41e4288936be6eec4041899ca36fca83681a120cdfe3f",
+      "name": "fallax II",
+      "category": "extra",
+      "onlyVerified": false
     }
   ],
-  "inventoryCount": 357,
+  "inventoryCount": 358,
   "tracks": [
     {
       "trackId": "5803f9e963625804e3de3246d043dc7dde847aa32e991f7f7326b0453f1fa038",
@@ -6797,16 +6803,36 @@
       "unavailable": 0,
       "missing": 0,
       "capturedAt": "2026-12-05T04:45:24.610Z"
+    },
+    {
+      "trackId": "2bd05344f88caa965de41e4288936be6eec4041899ca36fca83681a120cdfe3f",
+      "name": "fallax II",
+      "category": "extra",
+      "onlyVerified": false,
+      "error": "Public API HTTP 403",
+      "status": "blocked",
+      "retainedCapturedAt": null
     }
   ],
   "counts": {
     "refreshed": 350,
     "empty": 7,
     "unsupported": 0,
-    "blocked": 0,
+    "blocked": 1,
     "pending": 0
   },
-  "staleIds": [],
-  "finishedAt": "2026-12-06T01:16:45.668Z",
-  "refreshComplete": true
+  "staleIds": [
+    "2bd05344f88caa965de41e4288936be6eec4041899ca36fca83681a120cdfe3f"
+  ],
+  "finishedAt": "2026-12-12T19:21:10.398Z",
+  "refreshComplete": false,
+  "lastAttempt": {
+    "requested": 1,
+    "captured": 0,
+    "retained": 357,
+    "blocked": [
+      "2bd05344f88caa965de41e4288936be6eec4041899ca36fca83681a120cdfe3f"
+    ],
+    "receipt": "https://github.com/StaticQuasar931/PolyTrack-Lab/actions/runs/49015541020"
+  }
 }

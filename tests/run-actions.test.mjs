@@ -15,3 +15,11 @@ test('leaving a preview during decoding cannot start a race in the new preview',
   assert.deepEqual(f.calls,[]);
   assert.deepEqual(f.writes,[]);
 });
+
+test('an obsolete capture and a dismissed preview cannot launch a race',async()=>{
+  const f=fixture();
+  await assert.rejects(f.lab.playPublicSelection(f.trackId,f.entries,'race','2026-12-01'),/Capture changed/);
+  f.lab.decodeSelectedGhost=async()=>{f.lab.trackActions=null;return {}};
+  await assert.rejects(f.lab.playPublicSelection(f.trackId,f.entries,'race'),/track changed/);
+  assert.deepEqual(f.calls,[]);
+});

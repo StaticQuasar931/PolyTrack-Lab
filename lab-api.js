@@ -405,6 +405,7 @@
     if (!/^[a-f0-9]{64}$/.test(trackId || '')) throw Error('Invalid track identity');
     const known=await lab.loadTrackNames();
     const knownTrack=known.find(track=>track.trackId===trackId);if(!knownTrack)return {available:false,source:'snapshot',physics:'stock'};
+    if(knownTrack.status==='failed'&&!knownTrack.capturedAt)return {available:false,source:'snapshot',physics:'stock',refreshStatus:knownTrack.refreshStatus};
     const response = await fetch('snapshots/leaderboards/' + trackId + '.json', { credentials: 'omit', cache:'no-cache' });
     if (!response.ok) return { available: false, source: 'snapshot', physics: 'stock' };
     const value = await response.json();

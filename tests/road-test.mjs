@@ -179,7 +179,12 @@ async function drive(engine, url, label) {
  await button('Back').click();await check();
  await page.waitForFunction(()=>document.body.dataset.labScene==='game');
  await check();await exit();
- for (const n of [10,11,12]){
+ for (const n of [10,11,12,20]){
+  if(n===20)await page.evaluate(()=>{
+   const lab=window.PolyTrackLab;
+   // Only the high-performance classification is simulated on software graphics.
+   lab.getGhostPartyCap=()=>lab.ghostFrameBudget(Array(30).fill(16.7));
+  });
   await board();await button('Add 10 ghosts').click();
   await page.waitForFunction(()=>document.querySelectorAll('.lab-public-row[aria-pressed=true]').length===10);
   if(n===11){
@@ -188,6 +193,11 @@ async function drive(engine, url, label) {
    await page.waitForFunction(()=>document.querySelectorAll('.lab-public-row[aria-pressed=true]').length===11);
   }
   if(n===12){await row(10).click();await row(11).click();await page.waitForFunction(()=>document.querySelectorAll('.lab-public-row[aria-pressed=true]').length===12)}
+  if(n===20){
+    await button('Fill to 20 available ghosts').click();
+    await page.waitForFunction(()=>document.querySelectorAll('.lab-public-row[aria-pressed=true]').length===20);
+    await row(20).click();assert.equal(await page.locator('.lab-public-row[aria-pressed=true]').count(),20);
+  }
   const t=Date.now();await page.locator('.track-info-ui .side-panel > .button.play').click();
   await page.waitForFunction(()=>document.body.dataset.labScene==='game');
   await page.keyboard.down('ArrowUp');

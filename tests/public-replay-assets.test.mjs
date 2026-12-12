@@ -8,7 +8,7 @@ let playable=0,unavailable=0;
 for(const name of files){
   const file=new URL(name,directory);assert((await stat(file)).size<20000000,name+' below20MB');
   const capture=JSON.parse(await readFile(file,'utf8')),board=JSON.parse(await readFile(new URL('leaderboards/'+name,root),'utf8'));
-  assert.equal(capture.physics,'stock');assert.equal(capture.trackId,name.slice(0,-5));assert(capture.entries.length<=100);
+  assert.equal(capture.capturedAt,board.capturedAt,name+' capture revision');assert.equal(capture.physics,'stock');assert.equal(capture.trackId,name.slice(0,-5));assert(capture.entries.length<=100);
   assert.equal(capture.entries.length,board.entries.length,name+' displayed result count');
   for(const [index,row] of capture.entries.entries()){
     assert.equal(row.rank,index+1);assert.equal(row.nickname,board.entries[index].nickname);assert.equal(row.timeMs,board.entries[index].timeMs);assert.equal(row.countryCode,board.entries[index].countryCode);
