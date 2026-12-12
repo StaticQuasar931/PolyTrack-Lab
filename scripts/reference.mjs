@@ -14,9 +14,10 @@ context.window = context;
 vm.runInNewContext(read('lab-physics.js'),context);
 const { fields, presets, getBindings } = context.window.PolyTrackLab;
 const value = (field, number) => field.options?.[number] ?? String(number);
+const advancedMaxima = JSON.parse(read('lab-ui.js').match(/const advancedMaxima = (.*);/)[1]);
 const rows = fields.map(field => [
   field.label, value(field,field.default), String(field.min), String(field.normalMax),
-  String(field.extendedMax), String(field.max), String(field.step), field.unit || 'setting',
+  String(field.extendedMax), String(advancedMaxima[field.key] ?? field.extendedMax), String(field.max), String(field.step), field.unit || 'setting',
   (field.options ? field.options.map((v,i)=>i+' = '+v).join(', ')+'. ' : '')+field.description
 ]);
 const table = (header, data) => [header, header.map(()=> '---'), ...data].map(row=>'| '+row.map(cell=>String(cell).replaceAll('|','\\|')).join(' | ')+' |').join('\n');
@@ -72,9 +73,11 @@ const pages = {
 - [Music player](music.md)
 - [Versioned changelog](changelog.md)
 - [Play PolyTrack Lab](../index.html)`],
-  physics: ['Physics and presets', `Open Physics Lab from home or Lab Tools during a normal race. Draft changes take effect after Apply physics or Apply & restart run. Advanced tuning offers Normal ranges, Extended ranges and Sandbox ranges. The table reports slider minimum, maximum for each range, and step size. Vehicle studio uses the same fields marked by body, wheel, car and suspension labels.
+  physics: ['Physics and presets', `Open Physics Lab from home or Lab Tools during a normal race. Draft changes take effect after Apply physics or Apply & restart run. Advanced tuning offers Normal, Extended, Advanced and Sandbox. The table reports slider minimum, maximum for each range, and step size. Vehicle studio uses the same fields marked by body, wheel, car and suspension labels.
 
-${table(['In-game label','Original default','Minimum','Normal max','Extended max','Sandbox max','Step','Unit','Effect'],rows)}
+${table(['In-game label','Original default','Minimum','Normal max','Extended max','Advanced max','Sandbox max','Step','Unit','Effect'],rows)}
+
+Linked intensity (50 to 150%, 10% steps) scales Acceleration, Braking and Tire grip from the loaded setup. Locked and manually edited values stay fixed. The preview shows the actual draft and flags field ceilings. Use draft as 100% establishes a new baseline. Undo restores a single edit. Discard draft returns to active physics. Save a copy creates a separate name without applying the draft. Reset all restores Original and clears locks. Apply to drive the changes.
 
 Zero Speed limit means no added cap. Original uses finite physics parameters. The ranges change slider ceilings. Choosing a lower range requires bringing larger draft values within that range first. Wheel width is visual only. Body size, wheel contact radius, spacing, wheelbase and suspension geometry affect the physical car. Mass and damping remain native.
 
@@ -177,6 +180,7 @@ ${music}
 `],
   changelog: ['Versioned changelog', `## 1.20.0
 
+- Added Linked intensity, single-edit Undo, Save a copy and the Advanced range between Extended and Sandbox.
 - Added independent volume curves, one-click mixes and playback position recovery. Public Spotify opens in a separate tab.
 
 ## 1.19.0

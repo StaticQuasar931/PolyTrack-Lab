@@ -2,7 +2,7 @@
 (() => {
   'use strict';
   const lab=window.PolyTrackLab,ui=document.getElementById('ui');
-  lab.onPanelOpen=()=>{lab.setPracticePanelOpen?.(true);heldMovement.clear();};
+  lab.onPanelOpen=()=>{lab.releaseMechanics?.();lab.setPracticePanelOpen?.(true);heldMovement.clear();};
   lab.onPanelClose=()=>lab.setPracticePanelOpen?.(false);
   let queued=false,homeButtonSpawned=false,trackStarting=false,bindingSignature='',runLabel='';
   lab.markTrackStarting=()=>{trackStarting=true;};

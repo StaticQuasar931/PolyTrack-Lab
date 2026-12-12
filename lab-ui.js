@@ -16,11 +16,12 @@
   };
   const num = value => Number(value).toLocaleString(undefined, {maximumFractionDigits: 3});
   const icon = name => {const img=make('img','ptlab-icon');img.src=`images/lab-presets/${name}.svg`;img.alt='';return img;};
-  const presetCopy = {standard:['standard','100% original · nothing changed'],arcade:['arcade','Fast and easy to steer'],drift:['drift','Slide around corners'],rocket:['rocket','Big speed · boost'],gentle:['gentle','Slower and forgiving'],stunt:['stunt','Boost · slide · jump'],lowgravity:['lowgravity','Float through the air'],random:['random','A new experiment every click']};
+  const presetCopy = {standard:['standard','Stock handling · extras off'],arcade:['arcade','Quicker starts · extra grip'],drift:['drift','Loose grip · slide turns'],rocket:['rocket','Big speed · boost'],gentle:['gentle','Slower and forgiving'],stunt:['stunt','Boost · slide · jump'],lowgravity:['lowgravity','Float through the air'],random:['random','A new experiment every click']};
   const keyLabel=action=>lab().getBindingLabel?.(action)||({boost:'B',handbrake:'N',jump:'J'})[action];
   const fieldIcons = {carScale:'standard',bodyWidth:'standard',bodyHeight:'standard',bodyLength:'standard',wheelRadius:'wheel',wheelWidth:'wheel',wheelTrack:'steering',wheelBase:'steering',suspensionLength:'downforce',boostAuto:'rocket',jumpCooldown:'stunt',airJumpCooldown:'stunt',airJumpUnlimited:'stunt',acceleration:'rocket',reverse:'reverse',braking:'braking',grip:'drift',steering:'steering',downforce:'downforce',coasting:'braking',maxSpeed:'gentle',boost:'rocket',handbrake:'drift',jump:'stunt',airJumps:'stunt',gravity:'lowgravity'};
   const format = (value, f) => {
     if(f.options)return f.options[value]??String(value);
+    if (f.key === 'maxSpeed' && Number(value) === 0) return 'No limit';
     const unit = (f.unit || '').trim();
     return num(value) + (['×','x','%'].includes(unit) ? unit : unit ? ` ${unit}` : '');
   };
@@ -42,8 +43,54 @@
   function mount() {
     if (document.getElementById('ptlab-dialog')) return;
     let draft = {}, selectedPreset = null, applying = false, returnFocus,rangeMode='normal',previewTimer=0,previewSequence=0;
-    const rangeMax=f=>rangeMode==='sandbox'?f.max:rangeMode==='extended'?(f.extendedMax??f.max):(f.normalMax??f.max);
-    function ensureRange(){const required=fields().some(f=>draft[f.key]>(f.extendedMax??f.max))?'sandbox':fields().some(f=>draft[f.key]>(f.normalMax??f.max))?'extended':'normal';if(['normal','extended','sandbox'].indexOf(required)>['normal','extended','sandbox'].indexOf(rangeMode)){rangeMode=required;rangeSelect.value=rangeMode;renderFields();}}
+    const advancedMaxima = {"acceleration":50,"reverse":50,"braking":50,"grip":10,"steering":4,"downforce":25,"coasting":25,"maxSpeed":10000,"boost":50,"handbrake":20,"jump":100,"airJumps":10,"gravity":8};
+    const modes = ['normal','extended','advanced','sandbox'];
+    const rangeName = mode => mode[0].toUpperCase() + mode.slice(1);
+    const rangeMax = (f, mode = rangeMode) => {
+      if (mode === 'sandbox') return f.max;
+      if (mode === 'advanced') return advancedMaxima[f.key] ?? f.extendedMax ?? f.max;
+      return (mode === 'extended' ? f.extendedMax : f.normalMax) ?? f.max;
+    };
+    function ensureRange() {
+      const required = modes.find(mode => fields().every(f => !Number.isFinite(draft[f.key]) || draft[f.key] <= rangeMax(f,mode)));
+      if (modes.indexOf(required) <= modes.indexOf(rangeMode)) return '';
+      rangeSelect.value = rangeMode = required;
+      renderFields();
+      return ' Showing ' + rangeName(required) + ' to fit this setup. Values stay unchanged.';
+    }
+    const edits = [];
+    let editing = null, baseline = {}, intensity = 100, manual = new Set();
+    const linkedKeys = ['acceleration','braking','grip'];
+    function beginEdit(label, input = null) {
+      if (input && editing === input) return;
+      editing = input;
+      edits.push({label,draft:{...draft},locks:[...locks],selectedPreset,baseline,intensity,manual:[...manual]});
+      if (edits.length > 40) edits.shift();
+    }
+    function relink() {
+      baseline = {...draft};
+      intensity = 100;
+      manual.clear();
+    }
+    function editField(f,input) {
+      beginEdit(f.label,input);
+      if (linkedKeys.includes(f.key)) manual.add(f.key);
+      selectedPreset = null;
+    }
+    function undoEdit() {
+      const previous = edits.pop();
+      if (!previous) return;
+      editing = null;
+      ({draft,selectedPreset,baseline,intensity} = previous);
+      manual = new Set(previous.manual);
+      const changedLocks = previous.locks.length !== locks.size || previous.locks.some(key => !locks.has(key));
+      locks.clear();
+      previous.locks.forEach(key => locks.add(key));
+      const notice = ensureRange();
+      refresh();
+      say('Undid ' + previous.label + '.' + notice);
+      if (changedLocks) persistLocks();
+    }
     const lockStorageKey = 'polytrack-lab.workshop-locks.v1';
     let lockStorageError = '';
     const loadLocks = () => {
@@ -54,7 +101,7 @@
       } catch { lockStorageError = 'Control locks could not be read. New lock changes will work for this session.'; return []; }
     };
     const locks = new Set(loadLocks()), controls = new Map(), presetButtons = new Map();
-    const dialog = make('dialog','ptlab-dialog'); dialog.id = 'ptlab-dialog'; dialog.setAttribute('aria-labelledby','ptlab-title');
+    const dialog = make('dialog','ptlab-dialog'); dialog.id = 'ptlab-dialog'; dialog.addEventListener('keydown', event => event.stopPropagation()); dialog.setAttribute('aria-labelledby','ptlab-title');
     const shell = make('div','ptlab-shell'), header = make('header','ptlab-header'), brand = make('div');
     const title = make('h1','ptlab-title','Physics Lab'); title.id = 'ptlab-title';
     brand.append(make('div','ptlab-eyebrow','POLYTRACK LAB / WORKSHOP'), title, make('p','ptlab-subtitle','Tune the car. Find your feel.'));
@@ -63,18 +110,100 @@
     right.append(activeBadge,close); header.append(brand,right);
     const scroll = make('div','ptlab-workshop-scroll');
     const presetSection = make('section','ptlab-presets-section'), presetTop = make('div','ptlab-section-top'), presetHeading = make('div');
-    presetHeading.append(make('h2','','Choose your driving style'),make('p','','Pick a style, then Apply & restart to play.'));
+    presetHeading.append(make('h2','','Choose your driving style'),make('p','','Start with Original or try Arcade for a faster ride. Presets keep locked values. Apply to play.'));
     const random = btn('ptlab-random','↻ Random mix',() => choose(lab().randomizeSettings?.() || defaults(),'Random mix','random'));
     random.title = 'Mix moderate values for unlocked controls. Apply is still required.';
-    presetTop.append(presetHeading);
+    const saveCopy = btn('ptlab-secondary ptlab-save-copy','Save a copy',async () => {
+      if (saveCopy.disabled || !valid()) return;
+      saveCopy.disabled = true;
+      try {
+        const settings = {...draft};
+        const baseName = lab().getSetupIdentity(settings)?.name?.replace(/ copy(?: \d+)?$/i,'') || 'Custom setup';
+        const names = new Set(lab().getSavedSetups().map(item => item.name.toLowerCase()));
+        let name, index = 1;
+        do {
+          const suffix = index === 1 ? ' copy' : ' copy ' + index;
+          name = baseName.slice(0,40 - suffix.length).trimEnd() + suffix;
+          index++;
+        } while (names.has(name.toLowerCase()));
+        await lab().saveSetup(name,settings);
+        await renderSaved();
+        updateState();
+        say('Saved “' + name + '” in My saved setups. Active physics stayed the same.');
+      } catch (error) { say(error.message || 'Could not save a copy.',true); }
+      finally { saveCopy.disabled = false; }
+    });
+    presetTop.append(presetHeading,saveCopy);
     const presetGrid = make('div','ptlab-presets'); presetSection.append(presetTop,presetGrid);
+    const linked = make('section','ptlab-linked');
+    const linkLabel = make('label','ptlab-link-label','Linked intensity');
+    const linkRange = make('input','ptlab-intensity');
+    linkRange.type = 'range';
+    linkRange.id = linkLabel.htmlFor = 'ptlab-intensity';
+    linkRange.min = 50;
+    linkRange.max = 150;
+    linkRange.step = 10;
+    const percent = make('strong','ptlab-link-percent');
+    const preview = make('div','ptlab-intensity-preview');
+    preview.id = 'ptlab-intensity-preview';
+    linkRange.setAttribute('aria-describedby',preview.id);
+    const linkReset = btn('ptlab-text-button','Use draft as 100%',() => {
+      beginEdit('intensity baseline');
+      relink();
+      updateState();
+      say('Manual values joined the slider. Your draft was kept. Locked values stay fixed.');
+    });
+    linked.append(linkLabel,linkRange,percent,linkReset,preview,
+      make('p','','The slider skips locked and manually edited values. Use draft as 100% to include your edits.'));
+    presetSection.append(linked);
+    function intensityValues() {
+      return linkedKeys.map(key => {
+        const f = fields().find(field => field.key === key);
+        if (!f) return null;
+        const reason = locks.has(key) ? 'locked' : manual.has(key) ? 'manual' : '';
+        const base = baseline[key] ?? f.default;
+        const steps = Math.round(base * intensity / (100 * f.step));
+        const target = intensity === 100 ? base : Number((steps * f.step).toFixed(3));
+        const value = reason ? draft[key] : Math.min(rangeMax(f),target);
+        const info = reason || (target > rangeMax(f) ? rangeName(rangeMode) + ' max' : '');
+        return {f,base,reason,info,value};
+      }).filter(Boolean);
+    }
+    function showIntensity() {
+      const values = intensityValues();
+      linkRange.value = intensity;
+      linkRange.disabled = applying || !values.some(entry => !entry.reason);
+      linkRange.setAttribute('aria-valuetext',intensity + '%');
+      percent.textContent = intensity + '%';
+      linkReset.disabled = applying || (!manual.size && intensity === 100) ||
+        values.some(({f}) => !controls.get(f.key)?.number.validity.valid);
+      preview.replaceChildren(...values.map(({f,base,reason,info}) => {
+        const value = draft[f.key];
+        const from = !reason && value !== base ? format(base,f) + ' → ' : '';
+        const shown = Number.isFinite(value) ? format(value,f) : 'check value';
+        return make('span','',f.label + ' ' + from + shown + (info ? ' (' + info + ')' : ''));
+      }));
+    }
+    linkRange.addEventListener('input',() => {
+      beginEdit('linked intensity',linkRange);
+      intensity = Number(linkRange.value);
+      for (const {f,reason,value} of intensityValues()) {
+        if (reason) continue;
+        draft[f.key] = value;
+        updateCard(f);
+      }
+      selectedPreset = null;
+      updateState();
+      say('Intensity changed in the draft. Apply to drive with these values.');
+    });
+    for (const event of ['change','focusout']) dialog.addEventListener(event,() => { editing = null; });
     const tuneTop = make('div','ptlab-section-top ptlab-tuning-heading'), tuneHeading = make('div'), lockSummary = make('span','ptlab-lock-summary');
-    tuneHeading.append(make('h2','','Fine-tune your car'),make('p','','1× means the original game. Change a value below, then Apply & restart.'));
+    tuneHeading.append(make('h2','','Fine-tune your car'),make('p','','1× means the original game. Tune a value below, then apply.'));
     lockSummary.title = 'Locks protect values from presets, saved setups, and random mixes. Manual edits and individual resets still work.';
     tuneTop.append(tuneHeading,lockSummary);
     const grid = make('div','ptlab-fields'), vehicleGrid=make('div','ptlab-fields'), warning = make('p','ptlab-extra-warning'); warning.setAttribute('role','note');
     const saved = make('details','ptlab-saved-section'), savedSummary = make('summary','','My saved setups'), savedBody = make('div','ptlab-saved-content');
-    savedBody.append(make('p','ptlab-saved-intro','Save this draft with a name so you can return to it. Setups stay in this browser. Using an existing name replaces that saved setup.'));
+    savedBody.append(make('p','ptlab-saved-intro','Save this draft with a name so you can return to it. Setups stay in this browser. Save a copy keeps earlier setups. Replacing an existing name asks for confirmation.'));
     const saveForm = make('form','ptlab-save-form'), nameLabel = make('label','ptlab-setup-name-label','Setup name'), nameInput = make('input','ptlab-setup-name');
     nameInput.id = 'ptlab-setup-name'; nameInput.type = 'text'; nameInput.maxLength = 40; nameInput.placeholder = 'e.g. My mountain setup'; nameInput.autocomplete = 'off'; nameLabel.htmlFor = nameInput.id;
     const saveNamed = make('button','button ptlab-secondary','Save draft as setup'); saveNamed.type = 'submit';
@@ -82,17 +211,56 @@
     const savedList = make('div','ptlab-saved-list'); savedBody.append(saveForm,savedList); saved.append(savedSummary,savedBody);
     const advanced = make('details','ptlab-advanced'), advancedSummary=make('summary','','Advanced tuning');
     const rangeLabel=make('label','ptlab-extended'),rangeSelect=make('select','ptlab-range-mode');rangeSelect.setAttribute('aria-label','Tuning range');
-    for(const [value,label] of [['normal','Normal ranges'],['extended','Extended ranges'],['sandbox','Sandbox ranges']]){const option=make('option','',label);option.value=value;rangeSelect.append(option);}rangeLabel.append(make('span','','Limits'),rangeSelect);
-    const rangeHelp=make('p','ptlab-range-help','Sandbox opens the higher finite engine-tested limits. Speed limit 0 is uncapped.');
-    rangeSelect.addEventListener('change',()=>{const candidate=rangeSelect.value,max=f=>candidate==='sandbox'?f.max:candidate==='extended'?(f.extendedMax??f.max):(f.normalMax??f.max);if(fields().some(f=>draft[f.key]>max(f))){rangeSelect.value=rangeMode;say('Lower the larger values before choosing a smaller range.');return;}rangeMode=candidate;try{localStorage.setItem('polytrack-lab.range-mode.v1',rangeMode);}catch{}renderFields();refresh();});
-    rangeLabel.append(btn('ptlab-text-button','Uncap speed',()=>{draft.maxSpeed=0;selectedPreset=null;refresh();say('No added speed cap. Apply to use this setting.');}));
+    for (const value of modes) {
+      const option = make('option','',rangeName(value));
+      option.value = value;
+      rangeSelect.append(option);
+    }
+    rangeLabel.append(make('span','','Tuning range'),rangeSelect);
+    const rangeHelp = make('p','ptlab-range-help');
+    function describeRange() {
+      const examples = ['acceleration','grip','jump'].map(key => {
+        const f = fields().find(field => field.key === key);
+        return f && f.label + ' ' + format(rangeMax(f),f);
+      });
+      rangeHelp.textContent = rangeName(rangeMode) + ' maximums · ' + examples.filter(Boolean).join(' · ') +
+        '. Changing the range only changes the limits. No limit means no added speed cap.';
+    }
+    rangeSelect.addEventListener('change',() => {
+      const candidate = rangeSelect.value;
+      const outside = fields().find(f => !Number.isFinite(draft[f.key]) || draft[f.key] > rangeMax(f,candidate));
+      if (outside) {
+        rangeSelect.value = rangeMode;
+        say('Set ' + outside.label + ' to ' + format(rangeMax(outside,candidate),outside) + ' or less before switching to ' + rangeName(candidate) + '. Your draft was kept.',true);
+        return;
+      }
+      rangeMode = candidate;
+      renderFields();
+      refresh();
+      say(rangeName(candidate) + ' limits selected. Your draft was kept.');
+      try { localStorage.setItem('polytrack-lab.range-mode.v1',rangeMode); }
+      catch { say('Range updated for this session. The browser could not save your range preference.',true); }
+    });
+    rangeLabel.append(btn('ptlab-text-button','No speed limit',() => {
+      if (draft.maxSpeed !== 0) beginEdit('speed limit');
+      draft.maxSpeed = 0;
+      selectedPreset = null;
+      refresh();
+      say('No added speed cap. Apply to use this setting.');
+    }));
     advanced.append(advancedSummary,rangeLabel,rangeHelp,tuneTop,grid);
     const vehicle=make('details','ptlab-vehicle-studio'),vehicleSummary=make('summary','','Vehicle studio'),vehicleIntro=make('p','ptlab-vehicle-intro','Resize the real chassis and wheel contacts. Tire width is appearance-only. Apply restarts the engine.');
     const vehicleTop=make('div','ptlab-vehicle-top'),vehicleImage=make('img','ptlab-vehicle-preview'),vehiclePreviewNote=make('span','ptlab-vehicle-preview-note','Draft preview'),vehicleChoices=make('div','ptlab-vehicle-choices');
     const vehiclePreviewCard=make('figure','ptlab-vehicle-preview-card'),vehicleReadout=make('div','ptlab-vehicle-size-readout');vehicleReadout.setAttribute('aria-label','Effective size compared with Original');
     vehicleImage.alt='Draft car dimensions';vehicleImage.title='Unloaded car geometry. Suspension settles and compresses while driving.';vehicleImage.src='images/car_thumbnail_placeholder.png';vehiclePreviewCard.append(vehicleImage,make('figcaption','','Unloaded car · draft only'));vehicleTop.append(vehiclePreviewCard,vehicleChoices);
-    for(const [name,values] of [['Mini',{carScale:.5}],['Giant',{carScale:2}],['Monster wheels',{wheelRadius:1.7,wheelWidth:1.8}],['Long body',{bodyLength:1.6,wheelBase:1.2}]])vehicleChoices.append(btn('ptlab-vehicle-choice',name,()=>choose({...draft,...values},name)));
-    vehicleChoices.append(btn('ptlab-vehicle-choice','Original size',()=>{for(const field of fields().filter(f=>f.group==='vehicle'))draft[field.key]=field.default;selectedPreset=null;refresh();say('Car dimensions reset in the draft. Apply to restore the physical size.');}));
+    for(const [name,values] of [['Mini',{carScale:.5}],['Giant',{carScale:2}],['Monster wheels',{wheelRadius:1.7,wheelWidth:1.8}],['Long body',{bodyLength:1.6,wheelBase:1.2}]])vehicleChoices.append(btn('ptlab-vehicle-choice',name,()=>choose({...draft,...values},name,null,true)));
+    vehicleChoices.append(btn('ptlab-vehicle-choice','Original size',() => {
+      beginEdit('original size');
+      for (const f of fields()) if (f.group === 'vehicle' && !locks.has(f.key)) draft[f.key] = f.default;
+      selectedPreset = null;
+      refresh();
+      say('Unlocked car dimensions reset in the draft. Apply to use them.');
+    }));
     vehicle.append(vehicleSummary,vehicleIntro,vehicleTop,vehicleReadout,vehiclePreviewNote,vehicleGrid);vehicle.addEventListener('toggle',()=>{if(vehicle.open)queuePreview();});
     function queuePreview(){
       clearTimeout(previewTimer);const sequence=++previewSequence;if(!dialog.open||!vehicle.open)return;
@@ -112,23 +280,40 @@
     }
     const bindings=make('div','ptlab-binding-mount');
     const sectionLinks=make('nav','ptlab-section-links');sectionLinks.setAttribute('aria-label','Physics Lab sections');
-    for(const [label,target] of [['Driving styles',presetSection],['Vehicle studio',vehicle],['Advanced tuning',advanced]])sectionLinks.append(btn('ptlab-section-link',label,()=>{if(target.tagName==='DETAILS')target.open=true;requestAnimationFrame(()=>{target.scrollIntoView({block:'start',behavior:window.matchMedia?.('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});const heading=target.querySelector('summary,h2');if(heading){if(heading.tagName!=='SUMMARY')heading.tabIndex=-1;heading.focus({preventScroll:true});}});}));
+    for(const [label,target] of [['Driving styles',presetSection],['Advanced tuning',advanced],['Vehicle studio',vehicle],['Controls',bindings],['Saved setups',saved]])sectionLinks.append(btn('ptlab-section-link',label,()=>{if(target.tagName==='DETAILS')target.open=true;requestAnimationFrame(()=>{target.scrollIntoView({block:'start',behavior:window.matchMedia?.('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});const heading=target.querySelector('summary,h2,h3');if(heading){if(heading.tagName!=='SUMMARY')heading.tabIndex=-1;heading.focus({preventScroll:true});}});}));
     const soundtrack = btn('ptlab-section-link ptlab-music-link','Open music player',()=>lab().openMusicPlayer?.());
     soundtrack.title = 'Songs, queue and playback settings';
     sectionLinks.append(soundtrack);
     const history=make('details','ptlab-saved-section ptlab-history'),historySummary=make('summary','','Recent experiments'),historyList=make('div');history.append(historySummary,historyList);
-    scroll.append(bindings,sectionLinks,presetSection,vehicle,warning,advanced,saved,history);
-    window.PolyTrackLab.mountBindings?.(bindings,()=>{const next=lab().enableAllMechanics(draft);for(const key of ['boost','handbrake','jump','airJumps'])draft[key]=next[key];selectedPreset=null;refresh();say('Boost, slide and double jump enabled in the draft. Apply to play.');});
+    scroll.append(sectionLinks,presetSection,warning,bindings,advanced,vehicle,saved,history);
+    window.PolyTrackLab.mountBindings?.(bindings,() => {
+      beginEdit('enable extras');
+      const next = lab().enableAllMechanics(draft);
+      for (const key of ['boost','handbrake','jump','airJumps']) if (!locks.has(key)) draft[key] = next[key];
+      selectedPreset = null;
+      refresh();
+      say('Enabled unlocked extras in your draft. Apply to play.');
+    });
     const status = make('div','ptlab-status'); status.setAttribute('role','status'); status.setAttribute('aria-live','polite');
     const footer = make('footer','ptlab-footer'), stateCopy = make('div','ptlab-state-copy'), changeSummary = make('strong','ptlab-change-summary');
-    stateCopy.append(changeSummary,make('span','','Saves on this device. Ready for your next run.'));
+    const draftName = make('span','ptlab-draft-name');
+    stateCopy.append(draftName,changeSummary);
     const actions = make('div','ptlab-actions');
-    const undo = btn('ptlab-text-button','Undo draft',() => {draft = {...active()}; selectedPreset = null;ensureRange(); refresh(); say('Draft restored to active physics. Your locks were kept.');});
-    undo.title = 'Discard unsaved values and restore active physics. Keeps your locks.';
-    const reset = btn('ptlab-secondary','Reset all',() => {draft = {...defaults()}; locks.clear(); selectedPreset = 'standard'; refresh(); say('Original values restored and every lock cleared. Apply to use these values.'); persistLocks();});
+    const undo = btn('ptlab-text-button ptlab-undo','Undo',undoEdit);
+    const discard = btn('ptlab-text-button ptlab-discard','Discard draft',() => {
+      beginEdit('discard draft');
+      draft = {...active()};
+      selectedPreset = null;
+      relink();
+      const notice = ensureRange();
+      refresh();
+      say('Restored active physics. Locks were kept.' + notice);
+    });
+    discard.title = 'Discard unsaved values and restore active physics. Keeps your locks.';
+    const reset = btn('ptlab-secondary','Reset all',() => {beginEdit('reset all'); draft = {...defaults()}; relink(); locks.clear(); selectedPreset = 'standard'; refresh(); say('Original values restored and every lock cleared. Apply to use these values.'); persistLocks();});
     reset.title = 'Restore all original values and clear every lock. Apply is still required.';
     const apply = btn('ptlab-primary','Apply physics',applyDraft);
-    actions.append(undo,reset,apply); footer.append(stateCopy,close,actions); shell.append(header,scroll,status,footer); dialog.append(shell); document.body.append(dialog);
+    actions.append(undo,discard,reset,apply); footer.append(stateCopy,close,actions); shell.append(header,scroll,status,footer); dialog.append(shell); document.body.append(dialog);
     function say(message,error = false) {status.textContent = message; status.hidden=!message;status.classList.toggle('ptlab-error',error);}
     function persistLocks() {
       try { localStorage.setItem(lockStorageKey,JSON.stringify([...locks])); lockStorageError = ''; }
@@ -138,7 +323,8 @@
       for (const f of fields()) {
         const input = controls.get(f.key)?.number, value = draft[f.key];
         if (!Number.isFinite(value) || value < f.min || value > rangeMax(f) || (input && !input.validity.valid)) {
-          say(`Check ${f.label}: enter a number from ${f.min} to ${rangeMax(f)}.`,true); input?.reportValidity(); input?.focus(); return false;
+          say(`Check ${f.label}: enter a number from ${f.min} to ${rangeMax(f)}.`,true); (f.group === 'vehicle' ? vehicle : advanced).open = true;
+          input?.focus(); input?.reportValidity(); return false;
         }
       }
       return true;
@@ -148,10 +334,15 @@
       const changes = fields().filter(f => draft[f.key] !== current[f.key]).length;
       const stock = fields().every(f => current[f.key] === original[f.key]);
       const identity=lab().getSetupIdentity?.(current),save=lab().getSetupHistory?.()[0];
-      activeBadge.textContent = `${identity?.label||'Original'} · ${stock?'unchanged':'active'}${save?.saveNumber?' · Save #'+save.saveNumber:''}${lab().getPracticeState?.().enabled?' · TAS practice':''}${lab().getWheelState?.().enabled?' · Wheel '+(lab().getWheelState().mode==='modified'?'Modified':'Original'):''}`; activeBadge.classList.toggle('ptlab-custom-active',!stock);
-      changeSummary.textContent = changes ? `${changes} unsaved ${changes === 1 ? 'change' : 'changes'}` : 'Draft matches active physics';
+      activeBadge.textContent = `Active · ${identity?.label||'Original'}${save?.saveNumber?' · Save #'+save.saveNumber:''}${lab().getPracticeState?.().enabled?' · TAS practice':''}${lab().getWheelState?.().enabled?' · Wheel '+(lab().getWheelState().mode==='modified'?'Modified':'Original'):''}`; activeBadge.classList.toggle('ptlab-custom-active',!stock);
+      changeSummary.textContent = changes ? `${changes} pending ${changes === 1 ? 'change' : 'changes'}` : 'Draft matches active physics';
       changeSummary.classList.toggle('ptlab-has-changes',changes > 0);
-      apply.disabled = applying || !changes || !fields().length; undo.disabled = applying || !changes;
+      apply.disabled = applying || !changes || !fields().length; discard.disabled = applying || !changes;
+      undo.disabled = applying || edits.length === 0;
+      undo.title = edits.length ? 'Undo ' + edits.at(-1).label : 'No edits to undo';
+      draftName.textContent = 'Draft · ' + (fields().every(f => Number.isFinite(draft[f.key]))
+        ? lab().getSetupIdentity?.(draft)?.name || 'Custom setup' : 'Check values');
+      showIntensity();
       reset.disabled = applying || (!locks.size && fields().every(f => draft[f.key] === original[f.key]));
       lockSummary.textContent = locks.size ? `${locks.size} ${locks.size === 1 ? 'control' : 'controls'} locked` : 'All controls unlocked';
       const concrete=lab().presets.find(p=>!p.random&&fields().every(f=>draft[f.key]===p.values[f.key]));
@@ -175,11 +366,13 @@
       c.reset.disabled = value === f.default;
     }
     function refresh() {for (const f of fields()) updateCard(f); updateState();queuePreview();}
-    function choose(values,name,id = null) {
+    function choose(values,name,id = null,vehicleOnly = false) {
+      beginEdit(name);
       for (const f of fields()) if (!locks.has(f.key)) draft[f.key] = values[f.key] ?? f.default;
-      ensureRange();
+      if (!vehicleOnly) relink();
+      const notice = ensureRange();
       selectedPreset = id; refresh();
-      say(`${name} loaded into your draft.${locks.size ? ` ${locks.size} locked ${locks.size === 1 ? 'value was' : 'values were'} kept.` : ''} Apply when you are ready.`);
+      say(`${name} loaded into your draft.${locks.size ? ` ${locks.size} locked ${locks.size === 1 ? 'value was' : 'values were'} kept.` : ''}${notice} Apply when you are ready.`);
     }
     function renderPresets() {
       presetGrid.replaceChildren(); presetButtons.clear();
@@ -198,6 +391,7 @@
       if (!presetButtons.size) presetGrid.append(make('p','ptlab-muted','Driving styles are loading. You can still tune every control below.'));
     }
     function renderFields() {
+      describeRange();
       controls.clear(); grid.replaceChildren();vehicleGrid.replaceChildren();
       for (const f of fields()) {
         const card = make('section','ptlab-field'), top = make('div','ptlab-field-top'), label = make('label','ptlab-field-label',f.label);
@@ -210,19 +404,20 @@
         const slider = make('div','ptlab-slider'), range = make('input','ptlab-range'), marker = make('span','ptlab-default-marker');
         range.type = 'range'; range.min = f.min; range.max = rangeMax(f); range.step = f.step || 'any'; range.setAttribute('aria-label',`${f.label} draft value`);
         marker.style.left = `${(f.default - f.min) / (rangeMax(f) - f.min) * 100}%`; marker.title = `Default ${format(f.default,f)}`; slider.append(range,marker);
-        const scale = make('div','ptlab-scale'); scale.append(make('span','',`${format(f.min,f)}${f.left ? ` · ${f.left}` : ''}`),make('span','',`${format(rangeMax(f),f)}${f.right&&f.key!=='maxSpeed' ? ` · ${f.right}` : ''}`));
+        const scale = make('div','ptlab-scale'); scale.append(make('span','',`${format(f.min,f)}${f.left && f.key !== 'maxSpeed' ? ` · ${f.left}` : ''}`),make('span','',`${format(rangeMax(f),f)}${f.right && !['maxSpeed','airJumps'].includes(f.key) ? ` · ${f.right}` : ''}`));
         const effect = make('p','ptlab-field-effect'); effect.id = `ptlab-effect-${f.key}`; number.setAttribute('aria-describedby',effect.id); range.setAttribute('aria-describedby',effect.id);
         const bottom = make('div','ptlab-field-bottom');
-        const resetField = btn('ptlab-reset-field',`↶ Default ${format(f.default,f)}`,() => {draft[f.key] = f.default; selectedPreset = null; updateCard(f); updateState();queuePreview(); say(`${f.label} reset to its original value. Apply to use the change.`);});
+        const resetField = btn('ptlab-reset-field',`↶ Default ${format(f.default,f)}`,() => {editField(f,null); draft[f.key] = f.default; selectedPreset = null; updateCard(f); updateState();queuePreview(); say(`${f.label} reset to its original value. Apply to use the change.`);});
         resetField.title = 'Reset this control only, even if it is locked. Apply is required.';
         const lock = btn('ptlab-lock','○ Lock',() => {
+          beginEdit('lock change');
           if (locks.has(f.key)) locks.delete(f.key); else locks.add(f.key);
           updateCard(f); updateState(); say(locks.has(f.key) ? `${f.label} will stay unchanged for presets, saved setups, and random mixes. Manual edits still work.` : `${f.label} can change with presets and random mixes.`);
           persistLocks();
         });
         lock.title = 'Keep this value for presets, saved setups, and random mixes. Manual edits still work.'; bottom.append(resetField,lock);
-        range.addEventListener('input',() => {draft[f.key] = Number(range.value); selectedPreset = null; updateCard(f); updateState();queuePreview(); say('Draft updated. Active physics stays unchanged until you apply.');});
-        number.addEventListener('input',() => {draft[f.key] = f.options?Number(number.value):number.valueAsNumber; selectedPreset = null; updateCard(f,false); updateState();queuePreview(); say('Draft updated. Active physics stays unchanged until you apply.');});
+        range.addEventListener('input',() => {editField(f,range); draft[f.key] = Number(range.value); updateCard(f); updateState();queuePreview(); say('Draft updated. Active physics stays unchanged until you apply.');});
+        number.addEventListener('input',() => {editField(f,number); draft[f.key] = f.options?Number(number.value):number.valueAsNumber; updateCard(f,false); updateState();queuePreview(); say('Draft updated. Active physics stays unchanged until you apply.');});
         card.append(top,row,slider,scale,effect,bottom);if(f.options){slider.hidden=true;scale.hidden=true;}(f.group==='vehicle'?vehicleGrid:grid).append(card); controls.set(f.key,{card,number,range,effect,current,lock,reset:resetField});
       }
     }
@@ -236,7 +431,8 @@
           const row = make('div','ptlab-saved-row'), actions = make('div','ptlab-saved-actions'); row.append(make('strong','',setup.name));
           actions.append(btn('ptlab-secondary','Load draft',() => choose(setup.values,setup.name)));
           const remove = btn('ptlab-text-button','Delete',async () => {
-            try {await lab().deleteSetup(setup.id); await renderSaved(); say(`Saved setup “${setup.name}” deleted. Your draft and active physics were kept.`);}
+            if (!window.confirm('Delete saved setup “' + setup.name + '”?')) return;
+            try {await lab().deleteSetup(setup.id); await renderSaved(); updateState(); say(`Saved setup “${setup.name}” deleted. Your draft and active physics were kept.`);}
             catch(error) {say(error?.message || 'This setup could not be deleted.',true);}
           });
           remove.setAttribute('aria-label',`Delete saved setup ${setup.name}`); actions.append(remove); row.append(actions); savedList.append(row);
@@ -250,7 +446,9 @@
       if (!valid()) return; saveNamed.disabled = true;
       try {
         if (typeof lab().saveSetup !== 'function') throw Error('Saved setups are still loading. Please try again.');
-        await lab().saveSetup(name,{...draft}); await renderSaved(); nameInput.value = '';
+        const replaces = lab().getSavedSetups().some(item => item.name.toLowerCase() === name.toLowerCase());
+        if (replaces && !window.confirm('Replace saved setup “' + name + '”? Choose Cancel to keep it.')) return;
+        await lab().saveSetup(name,{...draft}); await renderSaved(); updateState(); nameInput.value = '';
         say(`“${name}” saved on this device. Saving a setup does not apply it.`);
       } catch(error) {say(error?.message || 'This setup could not be saved.',true);}
       finally {saveNamed.disabled = false;}
@@ -265,10 +463,11 @@
     }
     function open() {
       if (dialog.open) return; returnFocus = document.activeElement; draft = {...defaults(),...active()}; selectedPreset = null;
+      edits.length = 0; editing = null; relink();
       apply.textContent=document.body.dataset.labScene==='game'?'Apply & restart run':'Apply physics';
-      try{rangeMode=localStorage.getItem('polytrack-lab.range-mode.v1')||'normal';}catch{rangeMode='normal';}if(!['normal','extended','sandbox'].includes(rangeMode))rangeMode='normal';rangeSelect.value=rangeMode;ensureRange();
+      try{rangeMode=localStorage.getItem('polytrack-lab.range-mode.v1')||'normal';}catch{rangeMode='normal';}if(!modes.includes(rangeMode))rangeMode='normal';rangeSelect.value=rangeMode;const notice=ensureRange();
       renderPresets(); renderFields(); refresh(); renderSaved();renderHistory();advanced.open=false;vehicle.open=false;saved.open=false;history.open=false;
-      say(lab().storageError || lab().historyStorageError || lockStorageError || '',!!(lab().storageError || lab().historyStorageError || lockStorageError));
+      say(lab().storageError || lab().historyStorageError || lockStorageError || notice,!!(lab().storageError || lab().historyStorageError || lockStorageError));
       lab().onPanelOpen?.(); dialog.showModal(); scroll.scrollTop = 0; close.focus();
     }
     lab().openPhysicsLab = open;

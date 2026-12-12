@@ -53,7 +53,7 @@ async function drive(engine, url, label) {
  console.log(label,'cold',await assets());
  console.log(label,'usable',usable, await page.evaluate(()=>document.querySelector('script[src*="lab-music.js"]').src));
  const chosen=await page.evaluate(async()=>{
-  const lab=window.PolyTrackLab, custom={...lab.getDefaults(),acceleration:2.35,braking:1.55,grip:1.2};
+  const lab=window.PolyTrackLab, custom={...lab.getDefaults(),acceleration:2.4,braking:1.6,grip:1.2};
   await lab.saveSetup('Test drive',custom);
   lab.saveSettings(custom);
   return lab.getSettings();
@@ -64,7 +64,28 @@ async function drive(engine, url, label) {
  console.log(label,'warm',Date.now()-reloadStart,await assets());
  const check=async()=>assert.deepEqual(await page.evaluate(()=>window.PolyTrackLab.getSettings()),chosen);
  await check();
- assert.equal(chosen.acceleration,2.35);
+ assert.equal(chosen.acceleration,2.4);
+ const labButton=page.locator('.main-buttons-container .lab-home-button');
+ await labButton.click();
+ const dialog=page.locator('#ptlab-dialog[open]');
+ await dialog.waitFor();
+ await dialog.locator('.ptlab-preset').filter({hasText:'Arcade'}).click();
+ await dialog.locator('.ptlab-section-link').filter({hasText:'Advanced tuning'}).click();
+ await dialog.locator('#ptlab-number-braking').fill('2.8');
+ await dialog.getByRole('button',{name:/^Lock Tire grip/}).click();
+ await dialog.locator('#ptlab-intensity').press('End');
+ const number=key=>dialog.locator('#ptlab-number-'+key).inputValue().then(Number);
+ assert.equal(await number('acceleration'),2.3);assert.equal(await number('braking'),2.8);assert.equal(await number('grip'),1.5);
+ await dialog.locator('.ptlab-undo').click();assert.equal(await number('acceleration'),1.5);
+ await dialog.locator('.ptlab-save-copy').click();
+ await page.waitForFunction(()=>window.PolyTrackLab.getSavedSetups().length===2);
+ const range=dialog.locator('.ptlab-range-mode');
+ await range.selectOption('advanced');
+ await dialog.locator('#ptlab-number-acceleration').fill('40');await range.selectOption('normal');
+ assert.equal(await range.inputValue(),'advanced');assert.equal(await number('acceleration'),40);
+ await dialog.getByRole('button',{name:'Reset all',exact:true}).click();assert.equal(await number('acceleration'),1);
+ await dialog.locator('.ptlab-close').click();await check();
+ console.log(label,'PASS save a copy, hand edits, locks, intensity, undo, range and draft isolation');
  const music=async()=>{await page.evaluate(()=>window.PolyTrackLab.openMusicPlayer());await page.locator('.lab-music-dialog[open]').waitFor()};
  const closeMusic=()=>button('Close music player').click();
  const mp=page.locator('.lab-music-dialog');
@@ -96,6 +117,9 @@ async function drive(engine, url, label) {
  await page.waitForFunction(()=>document.body.dataset.labScene==='game');
  await page.waitForFunction(()=>window.roadAudio().level<.27);
  const low=await sound();
+ const tools=page.locator('.lab-tools-menu > summary');
+ await tools.click();await page.keyboard.press('Escape');
+ await page.waitForFunction(()=>!window.PolyTrackLab.getPracticePacket().paused);
  await page.keyboard.down('ArrowUp');
  await page.waitForFunction(()=>window.PolyTrackLab.getPracticeState().frame>550);
  const report=await page.evaluate(()=>({scene:document.body.dataset.labScene,frame:window.PolyTrackLab.getPracticeState().frame,hud:document.querySelector('#ui').innerText.slice(-270),bytes:performance.getEntriesByType('resource').reduce((s,e)=>s+e.transferSize,0)}));
@@ -157,9 +181,16 @@ async function drive(engine, url, label) {
   const t=Date.now();await page.locator('.track-info-ui .side-panel > .button.play').click();
   await page.waitForFunction(()=>document.body.dataset.labScene==='game');
   await page.keyboard.down('ArrowUp');
-  await page.waitForFunction(n=>{const a=window.PolyTrackLab.getRaceGhostTelemetry();return a.length===n&&a.every(g=>g.loaded&&g.frames>150)},n);
+  const ghosts=()=>page.evaluate(()=>window.PolyTrackLab.getRaceGhostTelemetry().map(g=>[g.objectId,g.loaded,g.frames,g.simulating,g.finished]));
+  await page.waitForFunction(n=>{const a=window.PolyTrackLab.getRaceGhostTelemetry();return a.length===n&&a.every(g=>g.loaded)},n);
+  await page.waitForFunction(()=>window.PolyTrackLab.getPracticeState().frame>650);
+  console.log(label,'warmup',n,JSON.stringify(await ghosts()));
+  await page.keyboard.up('ArrowUp');await page.keyboard.press('KeyT');
+  await page.waitForFunction(()=>window.PolyTrackLab.getPracticeState().frame<200);
+  await page.keyboard.down('ArrowUp');
+  await page.waitForFunction(n=>{const a=window.PolyTrackLab.getRaceGhostTelemetry();return a.length===n&&a.every(g=>g.loaded&&g.frames>150)},n,{timeout:60000});
   const a=await page.evaluate(()=>window.PolyTrackLab.getRaceGhostTelemetry());
-  const loaded=Date.now()-t;
+  const loaded=Date.now()-t;console.log(label,'motion sample',n,JSON.stringify(await ghosts()));
   await page.waitForFunction(a=>window.PolyTrackLab.getRaceGhostTelemetry().filter(g=>g.frames>a.find(p=>p.objectId===g.objectId)?.frames+300).length===a.length,a);
   const b=await page.evaluate(()=>window.PolyTrackLab.getRaceGhostTelemetry());await page.keyboard.up('ArrowUp');
   assert.equal(new Set(b.map(g=>g.objectId)).size,n);assert.equal(new Set(b.map(g=>g.recordingId)).size,n);
@@ -173,6 +204,7 @@ async function drive(engine, url, label) {
  assert.deepEqual(writes,[]); assert.deepEqual(sockets,[]);assert.deepEqual(failures,[]);
  console.log(label,'PASS native Summer 1 reload, input, restart, no submissions');
  } catch(e) {
+ console.log(label,'ghost diagnostics',await page.evaluate(()=>window.PolyTrackLab?.getRaceGhostTelemetry?.().map(g=>[g.objectId,g.loaded,g.frames,g.simulating,g.finished])).catch(()=>null));
  console.log(label,'FAILED',String(e).slice(0,800),await page.evaluate(()=>document.body.innerText.slice(-800)).catch(()=>''));await page.screenshot({path:'road-results/'+label+'-error.png',timeout:3000}).catch(()=>{});throw e;
  }
  }finally{await browser.close()}

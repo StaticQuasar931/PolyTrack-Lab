@@ -593,7 +593,7 @@
         settings[key] = Number(input.value) / 100;
         if (key === 'volume') setLevel(Math.min(level, settings.volume));
         save();
-        refreshVolumeControls();
+        refreshTransport();
       });
       field.append(title, value, input, help);
       return field;

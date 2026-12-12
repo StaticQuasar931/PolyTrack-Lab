@@ -12,6 +12,8 @@ The original Kodub logo, menus, buttons, fonts, colors, loading screen and butto
 
 Open **Physics Lab** and choose **Arcade** for more grip or **Original** to return to stock. Apply, then open **Play**. Each setup has its own best time on this device.
 
+Use **Linked intensity** to scale acceleration, braking and grip from 50% to 150%. Locked or manually edited values stay put. **Save a copy** keeps your draft without applying it. **Undo** reverses one edit. The Normal, Extended, Advanced and Sandbox ranges change slider ceilings without clipping your saved values.
+
 Press **Alt+M** for Music player and try **Speed Test**. Volume follows speed and Tempo follows speed are separate switches. Start with Linear, then try Louder sooner or Louder later. A reload keeps the song and queue. Press Play when you want to resume. Open in Spotify launches another tab. Only Lab songs use the speed effects.
 
 ## Play on your computer

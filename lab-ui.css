@@ -114,3 +114,54 @@
 .ptlab-value-box select.ptlab-number{width:250px;max-width:100%;font-size:18px}
 .ptlab-dialog input[type=number].ptlab-number{width:110px}
 .ptlab-slider[hidden],.ptlab-scale[hidden]{display:none}
+
+/* Keep the draft, its preview and the active setup distinct on smaller screens. */
+.ptlab-dialog .ptlab-active-badge,.ptlab-dialog .ptlab-state-copy{opacity:.92}
+.ptlab-dialog .ptlab-preset[aria-pressed=true]{outline:2px solid currentColor;outline-offset:-2px}
+.ptlab-dialog .ptlab-preset:first-child strong,.ptlab-dialog .ptlab-preset:nth-child(2) strong{font-size:27px}
+.ptlab-dialog .ptlab-save-copy{flex-shrink:0}
+.ptlab-linked{display:grid;grid-template-columns:auto minmax(100px,1fr) 3em auto;align-items:center;gap:10px 16px;margin:10px;padding:14px;background:var(--surface-color)}
+.ptlab-link-label,.ptlab-link-percent{font-size:22px}
+.ptlab-link-percent{text-align:right}
+.ptlab-intensity{width:100%;min-width:0;margin:0;accent-color:var(--text-color)}
+.ptlab-intensity-preview,.ptlab-linked p{grid-column:1/-1}
+.ptlab-intensity-preview{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:18px;line-height:1.3}
+.ptlab-intensity-preview span{padding:4px 8px;background:var(--surface-secondary-color)}
+.ptlab-linked p{font-size:16px;line-height:1.25;margin:0;opacity:.85}
+.ptlab-extended,.ptlab-saved-actions,.ptlab-value-row{flex-wrap:wrap}
+.ptlab-dialog select{pointer-events:auto}
+.ptlab-dialog .ptlab-value-box{max-width:100%}
+.ptlab-dialog select.ptlab-number{min-width:0}
+.ptlab-dialog .ptlab-field{min-width:0;grid-template-columns:minmax(0,1fr)}
+.ptlab-dialog .ptlab-binding-mount,.ptlab-dialog .ptlab-saved-section{scroll-margin-top:76px}
+.ptlab-workshop-scroll :is(input,button,select,summary){scroll-margin-top:76px}
+@media(max-width:810px){
+  .ptlab-section-links{position:static}
+  .ptlab-workshop-scroll :is(input,button,select,summary,section,details,.ptlab-binding-mount){scroll-margin-top:8px}
+  .ptlab-linked{grid-template-columns:minmax(0,1fr) auto;gap:8px}
+  .ptlab-intensity{grid-column:1/-1;grid-row:2}
+  .ptlab-link-percent{grid-column:2;grid-row:1}
+  .ptlab-linked .button{grid-column:1/-1;justify-self:start}
+}
+@media(max-width:600px),(max-height:540px){
+  .ptlab-title{font-size:26px}
+  .ptlab-header{padding:5px}
+  .ptlab-header-right{margin:0}
+  .ptlab-status{padding:5px 8px}
+  .ptlab-footer{padding:6px;gap:5px}
+  .ptlab-dialog .ptlab-actions{gap:4px}
+  .ptlab-dialog .ptlab-footer button{padding:6px 8px;font-size:17px}
+  .ptlab-dialog .ptlab-section-links{position:static;padding:6px}
+  .ptlab-section-link{font-size:17px;padding:6px 8px}
+  .ptlab-dialog .ptlab-presets{margin-inline:0}
+}
+@media(max-height:410px){
+  .ptlab-dialog .ptlab-title{display:none}
+  .ptlab-dialog .ptlab-status{max-height:46px;overflow-y:auto}
+}
+
+.ptlab-dialog :is(input,select,button,summary):focus-visible{outline:3px solid white;outline-offset:2px;box-shadow:0 0 0 5px #102846}
+.ptlab-dialog .ptlab-extended{flex-wrap:wrap;max-width:100%}
+.ptlab-dialog .ptlab-extended select{min-width:0;max-width:100%}
+@media(pointer:coarse){.ptlab-dialog :is(button,select,input[type=range]){min-height:44px}}
+@media(prefers-reduced-motion:reduce){#ui .main-buttons-container .button-spawn{animation-duration:.01ms!important;animation-delay:0s!important}.ptlab-dialog *{scroll-behavior:auto;transition:none!important}}

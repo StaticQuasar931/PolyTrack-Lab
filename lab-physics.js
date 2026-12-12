@@ -9,7 +9,7 @@
     {key:'steering',label:'Steering strength',min:0,max:2,step:0.1,default:1,unit:'×',description:'Scales the actual front wheel steering angle.',left:'Wide turns',right:'Sharp turns'},
     {key:'downforce',label:'Aerodynamic downforce',min:0,max:5,step:0.1,default:1,unit:'×',description:'Scales the speed-dependent force that presses the car toward the road.',left:'None',right:'Strong'},
     {key:'coasting',label:'Coasting slowdown',min:0,max:5,step:0.1,default:0,unit:' /s',description:'Adds slowing while grounded with acceleration and brake released. Zero keeps the original behavior.',left:'Original',right:'Stops quickly'},
-    {key:'maxSpeed',label:'Speed limit',min:0,max:1500,step:10,default:0,unit:' km/h',description:'Caps the car’s total velocity. Zero keeps the original uncapped behavior.',left:'0 = uncapped',right:'1500 km/h'},
+    {key:'maxSpeed',label:'Speed limit',min:0,max:1500,step:10,default:0,unit:' km/h',description:'Caps the car’s total velocity. Zero leaves the original speed behavior in place with no added cap.',left:'0 = uncapped',right:'1500 km/h'},
     {key:'boost',label:'Boost power',min:0,max:5,step:0.1,default:0,unit:'×',description:'Hold B while accelerating to add engine power. Zero disables boost. Boost runs save times; ghosts and replays are unavailable.',left:'Off',right:'Strong boost'},
     {key:'handbrake',label:'Handbrake strength',min:0,max:5,step:0.1,default:0,unit:'×',description:'Hold N to brake the rear wheels and loosen their grip for sliding. Zero disables this extra control. Enabled runs save times without ghosts or replays.',left:'Off',right:'Strong rear brake'},
     {key:'jump',label:'Jump strength',min:0,max:20,step:0.5,default:0,unit:' m/s',description:'Press J to jump from the road. Air jumps can add extra presses in the air. Zero disables jumping. Enabled runs save times without ghosts or replays.',left:'Off',right:'High jump'},
@@ -121,7 +121,8 @@
   const updateBindingDescriptions=()=>{
     fields.find(field=>field.key==='boost').description='Hold '+getBindingLabel('boost')+' while accelerating to add engine power. Zero disables boost. Boost runs save times; ghosts and replays are unavailable.';
     fields.find(field=>field.key==='handbrake').description='Hold '+getBindingLabel('handbrake')+' to brake the rear wheels and loosen their grip for sliding. Zero disables this extra control. Enabled runs save times without ghosts or replays.';
-    fields.find(field=>field.key==='jump').description='Press '+getBindingLabel('jump')+' to jump from the road. Air jumps can add extra presses in the air. Road jumps recharge after 0.75 seconds; air jumps need separate presses at least 0.15 seconds apart. Zero disables jumping. Enabled runs save times without ghosts or replays.';
+    fields.find(field=>field.key==='jump').description='Press '+getBindingLabel('jump')+' to jump from the road. Air jumps can add extra presses in the air. Road and air jump intervals use the recharge settings. Zero disables jumping. Enabled runs save times without ghosts or replays.';
+    presets.find(entry=>entry.id==='rocket').description='Three times the engine force. Hold '+getBindingLabel('boost')+' to boost.';
     presets.find(entry=>entry.id==='stunt').description=getBindingLabel('boost')+' to boost, '+getBindingLabel('handbrake')+' to slide, '+getBindingLabel('jump')+' to jump. A playful setup for open tracks.';
   };
   const publishBindings=notice=>{bindingNotice=notice;if(window.PolyTrackLab)window.PolyTrackLab.bindingNotice=notice;updateBindingDescriptions();onBindingsChanged();if(typeof window.dispatchEvent==='function'&&typeof CustomEvent==='function')window.dispatchEvent(new CustomEvent('polytrack-lab-bindings-changed',{detail:getBindings()}));return getBindings();};
@@ -140,7 +141,7 @@
   const workers=new Set();
   const courseWorkers=new Map();
   let boostHeld=false,handbrakeHeld=false,jumpSequence=0,jumpStartPending=false;let wheelBoost=false,wheelSlide=false,wheelJump=false;
-  const inGameScene=()=>{const scene=document.body?.dataset?.labScene;return scene===undefined||scene===''||scene==='game';};
+  const inGameScene=()=>{if(document.querySelector?.('dialog[open],.lab-tools-menu[open]'))return false;const scene=document.body?.dataset?.labScene;return scene===undefined||scene===''||scene==='game';};
   const consumeJumpStart=()=>{const pending=jumpStartPending;jumpStartPending=false;return pending&&settings.jump>0&&isMechanicBindingEnabled('jump')&&inGameScene();};
   window.Worker=class extends NativeWorker {
     constructor(url,options){
@@ -185,6 +186,7 @@
   const setWheelMechanics=(value={})=>{const allowed=inGameScene(),boost=allowed&&value.boost===true&&settings.boost>0,slide=allowed&&value.slide===true&&settings.handbrake>0,jump=allowed&&value.jump===true&&settings.jump>0;const changed=boost!==wheelBoost||slide!==wheelSlide||jump!==wheelJump;if(jump&&!wheelJump){jumpSequence++;jumpStartPending=true;}wheelBoost=boost;wheelSlide=slide;wheelJump=jump;if(changed)sendActions();};
   const sendWheel=wheel=>{for(const worker of workers)worker.postMessage({labWheel:wheel});};
   window.PolyTrackLab={...(window.PolyTrackLab||{}),setWheelMechanics,sendWheel,sendPractice,rebuildPhysicsWorkers,fields,presets,getSavedSetups,saveSetup,deleteSetup,randomizeSettings,consumeJumpStart,getBindings,setBindings,reconcileBindings,bindingNotice,isMechanicBindingEnabled,getBindingLabel,getAllowedBindingCodes,getSetupIdentity,describeSettings,enableAllMechanics,getSetupHistory,recordAppliedSetup,getActiveSetupHistoryEntry,sendCourseSettings,getSettings:()=>({...settings}),canReplay:replayEnabled,replayEnabled,getPhysicsKey:()=>fingerprint(settings),getDefaults:()=>normalize(null),
+    releaseMechanics:onBindingsChanged,
     saveSettings(input){const next=normalize(input);localStorage.setItem(storageKey,JSON.stringify(next));settings=next;return {...settings};},
     applySettings(input){
       const previous={...settings};this.saveSettings(input);
