@@ -27,9 +27,9 @@ test('downloads matching top100 recording IDs using batches of ten and publishes
     const parsed=new URL(url);requests.push(parsed);
     assert.equal(parsed.origin,'https://vps.kodub.com');
     assert.equal(options.method,'GET');assert.equal(options.redirect,'error');assert.equal(options.credentials,'omit');assert.equal(options.body,undefined);
-    assert.equal(options.headers.Origin,'https://www.kodub.com');
+    assert.equal(options.headers.Origin,undefined);assert.equal(options.headers.Referer,undefined);
     assert.equal(parsed.searchParams.has('userToken'),false);assert.equal(parsed.searchParams.has('userTokenHash'),false);
-    if(parsed.pathname==='/v6/leaderboard'){assert.equal(parsed.searchParams.get('amount'),'100');return Response.json({total:1234,entries:rows,userEntry:{token:'DO-NOT-COPY-TOKEN'}});}
+    if(parsed.pathname==='/v6/leaderboard'){assert.equal(parsed.searchParams.get('amount'),'100');return Response.json({total:rows.length,entries:rows,userEntry:{token:'DO-NOT-COPY-TOKEN'}});}
     assert.equal(parsed.pathname,'/v6/recordings');
     const ids=parsed.searchParams.get('ids').split(',').map(Number);assert.ok(ids.length<=10);
     return Response.json(ids.map(id=>id===506?null:replay(12000+id-500)));
@@ -122,3 +122,13 @@ test('refresh rechecks times while reusing matching cached recordings, and denie
  await syncPublicReplays({root,tracks,fetchImpl,requestIntervalMs:0,delayMs:0,retryRounds:0});phase=1;recordRequests=[];const events=[];await syncPublicReplays({root,tracks,fetchImpl,resume:true,refresh:true,requestIntervalMs:0,delayMs:0,retryRounds:0,onTrack:item=>events.push(item)});assert.deepEqual(recordRequests,[[999]],'Only new/unmatched recordings are downloaded');const filename=path.join(root,'snapshots/replays',trackId+'.json'),boardPath=path.join(root,'snapshots/leaderboards',trackId+'.json'),before=await readFile(filename,'utf8'),boardBefore=await readFile(boardPath,'utf8');assert.equal(JSON.parse(before).entries[0].nickname,'Updated public name');assert.equal(events[0].status,'available');phase=2;recordRequests=[];const denied=await syncPublicReplays({root,tracks,fetchImpl,resume:true,refresh:true,requestIntervalMs:0,delayMs:0,retryRounds:0});assert.equal(denied.failed,1);assert.match(denied.tracks[0].error,/403/);assert.deepEqual(recordRequests,[]);assert.equal(await readFile(filename,'utf8'),before);assert.equal(await readFile(boardPath,'utf8'),boardBefore);
 });
 test('denied aggregate recordings are not probed around even in availability mode',async t=>{const root=await workspace(t),requests=[];const fetchImpl=async value=>{const url=new URL(value);requests.push(url);if(url.pathname==='/v6/leaderboard')return Response.json({total:2,entries:[row(0),row(1)]});return new Response('{}',{status:403});};const result=await syncPublicReplays({root,tracks,fetchImpl,allowUnavailable:true,refresh:true,resume:true,delayMs:0,requestIntervalMs:0,retryRounds:0});assert.equal(result.failed,1);assert.match(result.tracks[0].error,/403/);assert.equal(requests.length,2);assert.equal(requests.filter(url=>url.pathname==='/v6/recordings').length,1);});
+
+test('stop at a rate limit and never publish truncated captures',async t=>{
+  const root=await workspace(t);
+  let calls=0;
+  await assert.rejects(readPublicJson(async()=>{calls++;return new Response(null,{status:429});},new URL('https://vps.kodub.com/v6/leaderboard')),/429/);
+  assert.equal(calls,1);
+  const result=await syncPublicReplays({root,tracks,fetchImpl:async()=>Response.json({total:100,entries:[row(0)]}),retryRounds:0,delayMs:0,requestIntervalMs:0});
+  assert.equal(result.failed,1);
+  await assert.rejects(readFile(path.join(root,'snapshots/leaderboards',trackId+'.json')),/ENOENT/);
+});

@@ -8,7 +8,7 @@ import {collectTracks,snapshotEntries} from './sync-leaderboards.mjs';
 const ROOT='https://vps.kodub.com/v6/';
 const HEX=/^[a-f0-9]{64}$/;
 const MAX_FILE=19*1024*1024;
-const HEADERS={Accept:'application/json',Origin:'https://www.kodub.com',Referer:'https://www.kodub.com/'};
+const HEADERS={Accept:'application/json'};
 export function validateReplay(value,expectedFrames) {
   if(value===null)return null;
   if(!value||typeof value.recording!=='string'||!/^[-_A-Za-z0-9]+$/.test(value.recording)||value.recording.length>16000||
@@ -49,7 +49,7 @@ export async function readPublicJson(fetchImpl,url,{limit=MAX_FILE,retries=4,del
       try{for(;;){const {done,value}=await reader.read();if(done)break;size+=value.byteLength;if(size>limit){await reader.cancel();throw Error('Public API response exceeds file limit');}chunks.push(Buffer.from(value));}}
       finally{reader.releaseLock();}
       return JSON.parse(Buffer.concat(chunks).toString('utf8'));
-    } catch(error) {failure=error;if(/^Public API HTTP 4(?!29)/.test(error.message))break;if(attempt+1<retries&&(delayMs||error.rateLimitMs))await new Promise(resolve=>setTimeout(resolve,Math.max(error.rateLimitMs||0,Math.min(8000,delayMs*2**attempt))));}
+    } catch(error) {failure=error;if(/^Public API HTTP 4/.test(error.message))break;if(attempt+1<retries&&(delayMs||error.rateLimitMs))await new Promise(resolve=>setTimeout(resolve,Math.max(error.rateLimitMs||0,Math.min(8000,delayMs*2**attempt))));}
   }
   throw failure;
 }
@@ -115,6 +115,7 @@ export async function syncPublicReplays({root=fileURLToPath(new URL('../',import
         }
       }catch{}
       const raw=await downloadPublicBoard(request,track);
+      if(raw.entries.length!==Math.min(100,raw.total))throw Error('Incomplete public leaderboard, retaining previous capture');
       const board=snapshotEntries(raw),capturedAt=new Date().toISOString(),entries=[];
       if(raw.entries.some(row=>!Number.isSafeInteger(row.id)||row.id<=0))throw Error('Public recording ID is invalid');
       errorStage='recordings';
