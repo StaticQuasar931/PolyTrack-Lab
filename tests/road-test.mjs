@@ -23,15 +23,19 @@ async function drive(engine, url, label) {
  assert.equal(res.status(),200);
  await button('Play').waitFor();
  const usable=Date.now()-start;
+ const assets=()=>page.evaluate(()=>{const a=performance.getEntriesByType('resource');return {requests:a.length,bytes:a.reduce((s,e)=>s+e.transferSize,0),songs:a.filter(e=>e.name.includes('/music/')).length}});
+ console.log(label,'cold',await assets());
  console.log(label,'usable',usable, await page.evaluate(()=>document.querySelector('script[src*="lab-music.js"]').src));
  const chosen=await page.evaluate(async()=>{
   const lab=window.PolyTrackLab, custom={...lab.getDefaults(),acceleration:2.35,braking:1.55,grip:1.2};
   await lab.saveSetup('Test drive',custom);
-  await lab.applySettings(custom);
+  lab.saveSettings(custom);
   return lab.getSettings();
  });
+ const reloadStart=Date.now();
  await page.reload({waitUntil:'domcontentloaded'});
  await button('Play').waitFor();
+ console.log(label,'warm',Date.now()-reloadStart,await assets());
  const check=async()=>assert.deepEqual(await page.evaluate(()=>window.PolyTrackLab.getSettings()),chosen);
  await check();
  assert.equal(chosen.acceleration,2.35);
@@ -50,6 +54,55 @@ async function drive(engine, url, label) {
  await page.keyboard.press('KeyT');
  await page.waitForFunction(()=>window.PolyTrackLab.getPracticeState().frame<200);
  await check();
+ console.log(label,'PASS native Summer 1 play + retry');
+ if(label!=='pages'){
+ const exit=async()=>{await button('Exit').click();await page.locator('.track-selection-ui').waitFor();await check()};
+ await button('Next Track').click();
+ await page.waitForFunction(()=>document.querySelector('#ui').innerText.includes('Summer 2')&&document.body.dataset.labScene==='game');
+ await check();await page.keyboard.down('ArrowUp');await page.waitForFunction(()=>window.PolyTrackLab.getPracticeState().frame>350);await page.keyboard.up('ArrowUp');await check();
+ await page.keyboard.press('KeyT');await page.waitForFunction(()=>window.PolyTrackLab.getPracticeState().frame<200);await check();
+ console.log(label,'PASS Next Track Summer 2 + retry');
+ await exit();
+ const board=async()=>{
+  await page.getByRole('button',{name:/^Summer 1 /}).click();
+  const t=Date.now();
+  await page.getByRole('tab',{name:/Kodub top 100/i}).click();
+  await page.locator('.lab-public-row').first().waitFor();
+  const first=Date.now()-t;
+  await page.waitForFunction(()=>document.querySelectorAll('.lab-public-row[data-replay-status=available]').length>=11);
+  console.log(label,'board first, ready ms',first,Date.now()-t);
+  const clear=button('Clear ghost selection');if(await clear.isEnabled())await clear.click();
+  await check();
+ };
+ const row=i=>page.locator('.lab-public-row[data-replay-status=available]').nth(i);
+ await board();
+ await row(0).click();await page.locator('.track-info-ui .side-panel > .button.watch').click();
+ await page.waitForFunction(()=>document.body.dataset.labScene==='replay');
+ await check();console.log(label,'PASS Watch');await exit();
+ for (const n of [10,11]){
+  await board();await button('Add 10 ghosts').click();
+  await page.waitForFunction(()=>document.querySelectorAll('.lab-public-row[aria-pressed=true]').length===10);
+  if(n>10){
+   await row(10).click();await button('Keep 10 ghosts').click();assert.equal(await page.locator('.lab-public-row[aria-pressed=true]').count(),10);
+   await row(10).click();await button('Continue with 11 ghosts').click();
+   await page.waitForFunction(()=>document.querySelectorAll('.lab-public-row[aria-pressed=true]').length===11);
+  }
+  const t=Date.now();await page.locator('.track-info-ui .side-panel > .button.play').click();
+  await page.waitForFunction(()=>document.body.dataset.labScene==='game');
+  await page.keyboard.down('ArrowUp');
+  await page.waitForFunction(n=>{const a=window.PolyTrackLab.getRaceGhostTelemetry();return a.length===n&&a.every(g=>g.loaded&&g.frames>150)},n);
+  const a=await page.evaluate(()=>window.PolyTrackLab.getRaceGhostTelemetry());
+  const loaded=Date.now()-t;
+  await page.waitForFunction(a=>window.PolyTrackLab.getRaceGhostTelemetry().filter(g=>g.frames>a.find(p=>p.objectId===g.objectId)?.frames+300).length===a.length,a);
+  const b=await page.evaluate(()=>window.PolyTrackLab.getRaceGhostTelemetry());await page.keyboard.up('ArrowUp');
+  assert.equal(new Set(b.map(g=>g.objectId)).size,n);assert.equal(new Set(b.map(g=>g.recordingId)).size,n);
+  const movement=b.map(g=>{assert.equal(g.physics,'stock');const p=a.find(p=>p.objectId===g.objectId);return Math.hypot(...['x','y','z'].map(k=>g.position[k]-p.position[k]))});
+  assert(movement.every(d=>Number.isFinite(d)&&d>.01));await check();
+  console.log(label,'PASS distinct moving Original ghosts',n,'load ms',loaded,'min distance',Math.min(...movement));
+  writeFileSync('road-results/'+label+'-'+n+'.json',JSON.stringify({a,b,movement}));
+  await exit();
+ }
+ }
  assert.deepEqual(writes,[]); assert.deepEqual(sockets,[]);assert.deepEqual(failures,[]);
  console.log(label,'PASS native Summer 1 reload, input, restart, no submissions');
  } catch(e) {

@@ -123,6 +123,6 @@ assert.equal(saveCount,2);
 launchLab.attachRuntime({parseTrack:()=>({trackMetadata:{},trackData:{getId:()=> 'wrong'}}),playTrack:()=>assert.fail('Mismatched identity must not launch')});
 await assert.rejects(launchLab.playExtraTrack(entry),/identity/);
 console.log('PASS: local finish persistence, reload, profile separation, personal attribution, id collisions, corrupt storage, quota fallback, read-only weekly fallback and expiry.');
-console.log('PASS: all 267 extra tracks and thumbnails present, launch routes parsed track, mismatched identity rejected.');
+console.log('PASS: all '+actualCatalog.length+' extra tracks and thumbnails present, launch routes parsed track, mismatched identity rejected.');
 
 
