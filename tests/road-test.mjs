@@ -38,7 +38,7 @@ async function drive(engine, url, label) {
  assert.equal(res.status(),200);
  await button('Play').waitFor();
  const usable=Date.now()-start;
- const assets=()=>page.evaluate(()=>{const a=performance.getEntriesByType('resource');return {requests:a.length,bytes:a.reduce((s,e)=>s+e.transferSize,0),songs:a.filter(e=>e.name.includes('/music/')).length}});
+ const assets=()=>page.evaluate(()=>{const a=performance.getEntriesByType('resource');return {requests:a.length,bytes:a.reduce((s,e)=>s+e.transferSize,0),songs:a.filter(e=>e.name.includes('/audio/lab-music/')).length}});
  console.log(label,'cold',await assets());
  console.log(label,'usable',usable, await page.evaluate(()=>document.querySelector('script[src*="lab-music.js"]').src));
  const chosen=await page.evaluate(async()=>{
@@ -86,9 +86,10 @@ async function drive(engine, url, label) {
  const report=await page.evaluate(()=>({scene:document.body.dataset.labScene,frame:window.PolyTrackLab.getPracticeState().frame,hud:document.querySelector('#ui').innerText.slice(-270),bytes:performance.getEntriesByType('resource').reduce((s,e)=>s+e.transferSize,0)}));
  console.log(label,'input+550 ticks ms',Date.now()-t,report);
  await page.waitForFunction(()=>window.roadAudio().rate>2.28&&window.roadAudio().level>.305);
+ await page.waitForFunction(()=>window.roadAudio().rate>2.85);
  const high=await sound();
  console.log(label,'native speed audio',JSON.stringify({initial,low,high}), 'p50 p95',await page.evaluate(()=>window.roadFrames()));
- assert(low.time>initial.time&&high.time>low.time&&high.rate<=3&&high.level<=.5&&high.playing);
+ assert.equal(high.context,'running');assert(low.time>initial.time&&high.time>low.time&&high.rate<=3&&high.level<=.5&&high.playing);
  await page.keyboard.up('ArrowUp');
  await check();
  await page.screenshot({path:'road-results/'+label+'-drive.png'});
@@ -121,8 +122,8 @@ async function drive(engine, url, label) {
  await page.waitForFunction(()=>document.body.dataset.labScene==='replay');
  await check();console.log(label,'PASS Watch');
  await button('Back').click();await check();
- if(await page.locator('.track-info-ui').isVisible())await button('Back').click();
- await page.locator('.track-selection-ui').waitFor();
+ await page.waitForFunction(()=>document.body.dataset.labScene==='game');
+ await check();await exit();
  for (const n of [10,11]){
   await board();await button('Add 10 ghosts').click();
   await page.waitForFunction(()=>document.querySelectorAll('.lab-public-row[aria-pressed=true]').length===10);
@@ -154,7 +155,44 @@ async function drive(engine, url, label) {
  }
  }finally{await browser.close()}
 }
+async function profile(engine, slow){
+ const isChrome=engine===chromium, label=slow?'constrained':'standard';
+ const browser=await engine.launch({channel:'chrome',headless:false,args:['--enable-unsafe-swiftshader','--use-angle=swiftshader','--no-sandbox']});
+ try{
+ const page=await browser.newPage({viewport:{width:1366,height:768}});
+ page.setDefaultTimeout(45000);
+ const cdp=await page.context().newCDPSession(page);
+ await cdp.send('Network.enable');
+ if(slow){
+  await cdp.send('Emulation.setCPUThrottlingRate',{rate:3});
+  await cdp.send('Network.emulateNetworkConditions',{offline:false,latency:60,downloadThroughput:2e6,uploadThroughput:512000});
+ }
+ let transfer=0,count=0;
+ cdp.on('Network.loadingFinished',e=>{transfer+=e.encodedDataLength;count++});
+ const button=name=>page.getByRole('button',{name,exact:true});
+ for (const state of ['cold','warm']){
+  transfer=count=0;
+  const start=Date.now();
+  await page.goto('http://localhost:8087/',{waitUntil:'domcontentloaded'});
+  await button('Play').waitFor();
+  const usable=Date.now()-start;
+  const startup={count,transfer,usable};
+  let t=Date.now();await button('Play').click();await page.getByRole('button',{name:/^Custom tracks/i}).click();
+  await page.locator('.lab-extra-entry button').waitFor();
+  const menu=Date.now()-t;
+  t=Date.now();await page.locator('.lab-extra-entry button').click();
+  await page.locator('article.sq-extra-card').first().waitFor();
+  const catalog=Date.now()-t;
+  const rows=await page.locator('article.sq-extra-card').count();
+  assert(rows>0&&rows<=12);
+  const raf=await page.evaluate(async()=>{const a=[];let time=performance.now();for(let i=0;i<32;i++){const now=await new Promise(requestAnimationFrame);a.push(now-time);time=now}a.sort((a,b)=>a-b);return [a[16],a[30]]});
+  console.log('PROFILE',label,state,JSON.stringify({startup,menu,catalog,rows,raf,count,transfer}));
+  await page.keyboard.press('Escape');
+ }
+ }finally{await browser.close()}
+}
 try{
+ if(process.env.LAB_ENGINE==='profile'){await profile(chromium,false);await profile(chromium,true)}
  for(const [engine,url,label] of [[chromium,'https://staticquasar931.github.io/PolyTrack-Lab/','pages'],[chromium,'http://localhost:8087/','chrome'],[firefox,'http://localhost:8087/','firefox']]){
  if(process.env.LAB_ENGINE && process.env.LAB_ENGINE!==label)continue;
  try{await drive(engine,url,label)}catch(e){console.error(String(e).slice(0,600));process.exitCode=1;}
