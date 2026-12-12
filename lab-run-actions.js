@@ -22,17 +22,21 @@
     else content.append(make('p','lab-run-meta',record.physicsValues&&['boost','handbrake','jump'].some(key=>record.physicsValues[key]>0)?'Time and setup saved. Extra control inputs cannot be replayed.':'Time and setup saved. This older run has no retained replay.'));
     if(record.replayAvailable)button('Race this ghost',async()=>{if(lab.trackActions?.trackId!==record.trackId)throw Error('Open this track before racing its ghost.');const replay=lab.getLocalReplay(record);if(!replay)throw Error('This recording is unavailable.');lab.ensureGhostsVisible?.();dialog.close();lab.markTrackStarting?.();lab.trackActions.race([replay]);});
   };
-  async function replayFile(trackId){if(!cache.has(trackId)){const work=async()=>{const r=await fetch(`snapshots/replays/${trackId}.json`,{cache:'no-cache',signal:globalThis.AbortSignal?.timeout?.(30000)});if(!r.ok){cache.delete(trackId);return null;}if(Number(r.headers?.get?.('content-length'))>=20000000)throw Error('Replay file exceeds the size limit.');const text=await r.text();if(text.length>=20000000)throw Error('Replay file exceeds the size limit.');const v=JSON.parse(text);if(v.trackId!==trackId||v.physics!=='stock'||!Array.isArray(v.entries))throw Error('Invalid replay capture.');return v;};cache.set(trackId,(lab.runGhostTask?lab.runGhostTask(work):work()).catch(error=>{cache.delete(trackId);throw error;}));while(cache.size>4)cache.delete(cache.keys().next().value);}return cache.get(trackId);}
+  async function replayFile(trackId){if(!cache.has(trackId)){const work=async()=>{const r=await fetch(`snapshots/replays/${trackId}.json`,{cache:'no-cache',signal:globalThis.AbortSignal?.timeout?.(30000)});if(!r.ok)throw Error('Saved replays could not load. Try again.');if(Number(r.headers?.get?.('content-length'))>=20000000)throw Error('Replay file exceeds the size limit.');const text=await r.text();if(text.length>=20000000)throw Error('Replay file exceeds the size limit.');const v=JSON.parse(text);if(v.trackId!==trackId||v.physics!=='stock'||!Array.isArray(v.entries))throw Error('Invalid replay capture.');return v;};cache.set(trackId,(lab.runGhostTask?lab.runGhostTask(work):work()).catch(error=>{cache.delete(trackId);throw error;}));while(cache.size>4)cache.delete(cache.keys().next().value);}return cache.get(trackId);}
   lab.getPublicReplayCapture=replayFile;
   lab.playPublicSelection=async(trackId,entries,mode='watch')=>{
+    const target=lab.trackActions;
+    if(target?.trackId!==trackId)throw Error('Open this track before using its ghosts.');
     if(lab.requestGhostParty&&Array.isArray(entries)&&entries.length&&!await lab.requestGhostParty(trackId,entries.length))return;
     if(!['watch','race'].includes(mode)||!Array.isArray(entries)||!entries.length||entries.length>(lab.getGhostLimit?.(trackId)||10))throw Error('Select ghosts within the enabled race limit.');
     const capture=await replayFile(trackId);
     const rows=entries.map(entry=>capture?.entries.find(row=>row.rank===entry.rank&&row.nickname===entry.nickname&&row.timeMs===entry.timeMs&&row.status==='available'));
     if(rows.some(row=>!row))throw Error('One or more selected results have no saved recording. Choose another result.');
     if(lab.trackActions?.trackId!==trackId)throw Error('Open this track before using its ghosts.');
+    if(new Set(rows.map(row=>row.recordingId)).size!==rows.length)throw Error('Choose distinct public recordings.');const replays=await Promise.all(rows.map(row=>lab.decodeSelectedGhost?lab.decodeSelectedGhost(trackId,row):lab.decodePublicReplay(row)));
+    if(lab.trackActions!==target||target.trackId!==trackId)throw Error('The track changed while preparing these ghosts. Select them again.');
     lab.ensureGhostsVisible?.();
-    if(new Set(rows.map(row=>row.recordingId)).size!==rows.length)throw Error('Choose distinct public recordings.');const replays=await Promise.all(rows.map(row=>lab.decodeSelectedGhost?lab.decodeSelectedGhost(trackId,row):lab.decodePublicReplay(row)));lab.setGhostLaunch?.({trackId,count:replays.length,recordingIds:rows.map(row=>row.recordingId),mode});dialog.close();
+    lab.setGhostLaunch?.({trackId,count:replays.length,recordingIds:rows.map(row=>row.recordingId),mode});dialog.close();
     if(mode==='race'){lab.markTrackStarting?.();lab.trackActions.race(replays);}else lab.trackActions.watch(replays);
   };
   lab.showPublicReplay=async(trackId,entry)=>{

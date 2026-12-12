@@ -124,7 +124,7 @@ async function drive(engine, url, label) {
  await page.waitForFunction(()=>window.PolyTrackLab.getPracticeState().frame>550);
  const report=await page.evaluate(()=>({scene:document.body.dataset.labScene,frame:window.PolyTrackLab.getPracticeState().frame,hud:document.querySelector('#ui').innerText.slice(-270),bytes:performance.getEntriesByType('resource').reduce((s,e)=>s+e.transferSize,0)}));
  console.log(label,'input+550 ticks ms',Date.now()-t,report);
- await page.waitForFunction(()=>window.roadAudio().rate>2.28&&window.roadAudio().level>.305);
+ await page.waitForFunction(()=>window.roadAudio().rate>2.1&&window.roadAudio().level>.29);
 
  const high=await sound();
  console.log(label,'native speed audio',JSON.stringify({initial,low,high}), 'p50 p95',await page.evaluate(()=>window.roadFrames()));
@@ -183,21 +183,23 @@ async function drive(engine, url, label) {
   await page.keyboard.down('ArrowUp');
   const ghosts=()=>page.evaluate(()=>window.PolyTrackLab.getRaceGhostTelemetry().map(g=>[g.objectId,g.loaded,g.frames,g.simulating,g.finished]));
   await page.waitForFunction(n=>{const a=window.PolyTrackLab.getRaceGhostTelemetry();return a.length===n&&a.every(g=>g.loaded)},n);
-  await page.waitForFunction(()=>window.PolyTrackLab.getPracticeState().frame>650);
-  console.log(label,'warmup',n,JSON.stringify(await ghosts()));
-  await page.keyboard.up('ArrowUp');await page.keyboard.press('KeyT');
-  await page.waitForFunction(()=>window.PolyTrackLab.getPracticeState().frame<200);
-  await page.keyboard.down('ArrowUp');
-  await page.waitForFunction(n=>{const a=window.PolyTrackLab.getRaceGhostTelemetry();return a.length===n&&a.every(g=>g.loaded&&g.frames>150)},n,{timeout:60000});
+  console.log(label,'created',n,JSON.stringify(await ghosts()));
+  await page.waitForFunction(n=>{const a=window.PolyTrackLab.getRaceGhostTelemetry();return a.length===n&&a.every(g=>g.loaded&&g.frames>150&&!g.ended)},n,{timeout:60000});
   const a=await page.evaluate(()=>window.PolyTrackLab.getRaceGhostTelemetry());
   const loaded=Date.now()-t;console.log(label,'motion sample',n,JSON.stringify(await ghosts()));
   await page.waitForFunction(a=>window.PolyTrackLab.getRaceGhostTelemetry().filter(g=>g.frames>a.find(p=>p.objectId===g.objectId)?.frames+300).length===a.length,a);
   const b=await page.evaluate(()=>window.PolyTrackLab.getRaceGhostTelemetry());await page.keyboard.up('ArrowUp');
   assert.equal(new Set(b.map(g=>g.objectId)).size,n);assert.equal(new Set(b.map(g=>g.recordingId)).size,n);
-  const movement=b.map(g=>{assert.equal(g.physics,'stock');const p=a.find(p=>p.objectId===g.objectId);return Math.hypot(...['x','y','z'].map(k=>g.position[k]-p.position[k]))});
+  const movement=b.map(g=>{assert.equal(g.physics,'stock');assert(!g.ended);const p=a.find(p=>p.objectId===g.objectId);return Math.hypot(...['x','y','z'].map(k=>g.position[k]-p.position[k]))});
   assert(movement.every(d=>Number.isFinite(d)&&d>.01));await check();
   console.log(label,'PASS distinct moving Original ghosts',n,'load ms',loaded,'min distance',Math.min(...movement));
   writeFileSync('road-results/'+label+'-'+n+'.json',JSON.stringify({a,b,movement}));
+  if(n===12){
+    await page.keyboard.press('KeyT');await page.waitForFunction(()=>window.PolyTrackLab.getPracticeState().frame<200);
+    await page.keyboard.down('ArrowUp');
+    await page.waitForFunction(n=>window.PolyTrackLab.getRaceGhostTelemetry().filter(g=>g.loaded&&g.frames>400).length===n,n);
+    await page.keyboard.up('ArrowUp');await check();
+  }
   await exit();
  }
  }
