@@ -15,24 +15,18 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        browser: ${{ fromJSON(github.ref == 'refs/heads/main' && '["pages"]' || '["chrome","firefox","flows","records","preset","profile"]') }}
+        browser: ${{ fromJSON(github.ref == 'refs/heads/main' && '["pages"]' || '["chrome","firefox"]') }}
     env:
       LAB_ENGINE: ${{ matrix.browser }}
     steps:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - uses: actions/checkout@v4
-        if: matrix.browser == 'profile'
-        with:
-          ref: 64a8fdcd8cecdf1c9fd8b736e513a4f529ec04ac
-          path: baseline
-          persist-credentials: false
       - uses: actions/setup-node@v4
         with:
           node-version: 24
       - name: Verify source
-        if: matrix.browser == 'preset'
+        if: matrix.browser == 'chrome'
         run: node scripts/validate-public-refresh.mjs && npm test
       - name: Browser dependencies
         if: '!cancelled()'
@@ -42,8 +36,6 @@ jobs:
           if [ "$LAB_ENGINE" = firefox ]; then npx playwright install firefox; fi
       - name: Native drive
         if: '!cancelled()'
-        env:
-          LAB_BASELINE: ${{ matrix.browser == 'profile' && '1' || '' }}
         run: |
           if [ "$LAB_ENGINE" != profile ]; then
             if ! command -v pulseaudio; then

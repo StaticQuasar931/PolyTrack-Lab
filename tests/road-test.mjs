@@ -9,7 +9,8 @@ async function drive(engine, url, label) {
  const isChrome=engine===chromium;
  const browser=await engine.launch(isChrome?{channel:'chrome',headless:false,args:['--enable-unsafe-swiftshader','--use-angle=swiftshader','--no-sandbox']}:{headless:false,firefoxUserPrefs:{'webgl.force-enabled':true,'webgl.disabled':false}});
  try {
- const page=await browser.newPage({viewport:{width:1366,height:768}});
+ const context=await browser.newContext({viewport:{width:1366,height:768}});
+ const page=await context.newPage();
  await page.addInitScript(()=>{
    // Observe the actual output gain and time without replacing playback or speed.
    const native=AudioContext.prototype.createMediaElementSource;
