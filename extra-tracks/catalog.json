@@ -5468,5 +5468,27 @@
     "codeModifiedAt": "2026-12-18T21:34:27.000Z",
     "trackPath": "extra-tracks/track-data/ranked-weekly/05cac36830985693f9f666f26babcc41b7493ad54a2242197cd46db7b319a8fb.track",
     "thumbnailUrl": "extra-tracks/thumbnails/ranked-weekly/260c4380b8619e7def617a55d4839231133e912a5180d8cea114c23319cb2a7c.webp"
+  },
+  {
+    "id": "kodub-d6aa485d1109661f54a82d56aa7d3ca1736bd90f22ef467ea9822b0cb58faa97",
+    "trackId": "d6aa485d1109661f54a82d56aa7d3ca1736bd90f22ef467ea9822b0cb58faa97",
+    "name": "Candy Cane Lane",
+    "author": "Route and Scenery by Book",
+    "source": "Kodub weekly",
+    "sourceUrl": "https://www.kodub.com/apps/polytrack",
+    "tags": [
+      "kodub-weekly"
+    ],
+    "description": "Official Kodub weekly selection. Captured weekly end: 2027-01-03T20:00:00.000Z. Start date not asserted.",
+    "category": "Kodub weekly",
+    "archiveImport": true,
+    "weeklyEndsAt": "2027-01-03T20:00:00.000Z",
+    "dateProvenance": "events/kodub/selections.json",
+    "codeHash": "550b07c9f908cdffc534fda596be45b15db1803ddbd05014c001e27ffdbbd578",
+    "codeName": "Candy Cane Lane",
+    "codeAuthor": "Route and Scenery by Book",
+    "codeModifiedAt": "2026-12-25T18:10:09.000Z",
+    "trackPath": "extra-tracks/track-data/ranked-weekly/550b07c9f908cdffc534fda596be45b15db1803ddbd05014c001e27ffdbbd578.track",
+    "thumbnailUrl": "extra-tracks/thumbnails/ranked-weekly/33fc9aeef7cac52216e69cbf44805d90681a685192e4bbd456d37aa2183b8223.webp"
   }
 ]
